@@ -81,6 +81,7 @@ ul.offer li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;
 footer{border-top:1px solid var(--line);padding:30px 0 40px;text-align:center;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin-top:30px}
 footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin-bottom:14px;letter-spacing:.12em}
 footer nav a:hover{color:var(--gold-dk)}
+footer .dnd,.dndw .dnd{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:inherit;opacity:.45;filter:grayscale(1);transition:opacity .25s,filter .25s;text-decoration:none}footer .dnd svg,.dndw .dnd svg{width:14px;height:14px;border-radius:4px}footer .dnd b,.dndw .dnd b{font-weight:500;letter-spacing:.08em}footer .dnd:hover,.dndw .dnd:hover{opacity:1;filter:none;color:#4C6FFF}
 
 @media (min-width:901px){
   header{background:rgba(251,247,242,.96);border-bottom:2px solid var(--gold2)}

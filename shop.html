@@ -132,6 +132,7 @@ form input:focus,form textarea:focus{outline:2px solid var(--gold2);border-color
 .ok p{color:var(--muted);margin-top:10px}
 
 footer{border-top:1px solid var(--line);padding:30px 0 40px;text-align:center;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
+footer .dnd,.dndw .dnd{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:inherit;opacity:.45;filter:grayscale(1);transition:opacity .25s,filter .25s;text-decoration:none}footer .dnd svg,.dndw .dnd svg{width:14px;height:14px;border-radius:4px}footer .dnd b,.dndw .dnd b{font-weight:500;letter-spacing:.08em}footer .dnd:hover,.dndw .dnd:hover{opacity:1;filter:none;color:#4C6FFF}
 
 @media (max-width:760px){
   .hnav a.lnk{display:none}
@@ -213,7 +214,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 40px;text-align:center;fo
   <div class="grid" id="grid"><div class="empty">Učitavanje…</div></div>
 </main>
 
-<footer>LAX Studio · Salon ljepote · Banja Luka</footer>
+<footer>LAX Studio · Salon ljepote · Banja Luka<br><a class="dnd" href="https://www.dnd.ba" target="_blank" rel="noopener" title="Web dizajn i razvoj: DND Solutions — www.dnd.ba">Web dizajn i razvoj: <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#4C6FFF"/><rect x="10.4" y="3.2" width="3.2" height="8.6" rx="1.6" fill="#fff"/><rect x="10.4" y="3.2" width="3.2" height="8.6" rx="1.6" fill="#fff" transform="rotate(120 12 12)"/><rect x="10.4" y="3.2" width="3.2" height="8.6" rx="1.6" fill="#fff" transform="rotate(240 12 12)"/></svg><b>DND Solutions</b></a></footer>
 
 <div class="ov" id="ov"></div>
 
