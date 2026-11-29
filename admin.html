@@ -47,6 +47,16 @@ header{background:var(--ink);color:#f3ebe1;position:sticky;top:0;z-index:20}
 nav.tabs{display:flex;gap:6px;padding:16px 0;flex-wrap:wrap}
 nav.tabs button{padding:9px 15px;border-radius:30px;border:1px solid var(--line);background:transparent;font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 nav.tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+nav.tabs .tdd{position:relative}
+nav.tabs .tdb svg{vertical-align:middle;margin-left:2px;transition:transform .2s}nav.tabs .tdd.open .tdb svg{transform:rotate(180deg)}
+nav.tabs .tdb .tsel{text-transform:none;letter-spacing:.02em}
+nav.tabs .tdp{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:40;min-width:280px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 44px rgba(0,0,0,.12);padding:8px}
+nav.tabs .tdd.open .tdp{display:block}
+nav.tabs .tdp button{display:block;width:100%;text-align:left;border:0;border-radius:12px;padding:10px 14px;margin:0;color:var(--ink);font-size:13px}
+nav.tabs .tdp button small{display:block;text-transform:none;letter-spacing:0;font-size:12px;color:var(--muted);margin-top:2px}
+nav.tabs .tdp button:hover{background:#faf5ee}nav.tabs .tdp button.on{background:var(--ink);color:#fff}nav.tabs .tdp button.on small{color:#cdbfae}
+@media (max-width:700px){nav.tabs .tdp{left:0;right:auto}}
+
 nav.tabs .badge{display:inline-block;min-width:22px;padding:1px 7px;border-radius:12px;background:#d93636;color:#fff;font-size:11px;font-weight:600;letter-spacing:0;margin-left:7px;box-shadow:0 0 0 0 rgba(217,54,54,.6);animation:bdg 1.6s infinite}
 @keyframes bdg{0%{box-shadow:0 0 0 0 rgba(217,54,54,.55)}70%{box-shadow:0 0 0 8px rgba(217,54,54,0)}100%{box-shadow:0 0 0 0 rgba(217,54,54,0)}}
 nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
@@ -271,13 +281,18 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
       <button data-t="check">Provjera</button>
       <button data-t="reports" class="adm">Izvještaji</button>
       <button data-t="news" class="adm">Novosti</button>
-      <button data-t="loyal" class="adm">♥ Vjernost</button>
       <button data-t="products" class="adm">Proizvodi</button>
-      <button data-t="categories" class="adm">Kategorije</button>
-      <button data-t="services" class="adm">Cjenovnik</button>
-      <button data-t="team" class="adm">Tim</button>
-      <button data-t="delivery" class="adm">Dostava</button>
-      <button data-t="staff" class="adm">Radnici</button>
+      <div class="tdd adm" id="tSet">
+        <button type="button" class="tdb" aria-haspopup="true" aria-expanded="false">⚙ Podešavanja<span class="tsel"></span> <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 4.5 3 3 3-3"/></svg></button>
+        <div class="tdp">
+          <button data-t="services" class="adm">Cjenovnik<small>Usluge, cijene, trajanje, kabina</small></button>
+          <button data-t="categories" class="adm">Kategorije<small>Kategorije proizvoda u shopu</small></button>
+          <button data-t="delivery" class="adm">Dostava<small>Načini i cijene dostave</small></button>
+          <button data-t="team" class="adm">Tim<small>Članovi tima na početnoj</small></button>
+          <button data-t="loyal" class="adm">♥ Vjernost<small>Nagrade, bodovanje, kućice</small></button>
+          <button data-t="staff" class="adm">Radnici<small>Radnici, šifre i uloge</small></button>
+        </div>
+      </div>
     </nav>
 
     <section id="t-orders" class="hide">
@@ -485,11 +500,20 @@ $('#loginForm').onsubmit = async e => {
   if (error) return $('#loginMsg').textContent = 'Pogrešan email ili lozinka.';
   boot();
 };
+document.addEventListener('click', e => { const d = document.getElementById('tSet'); if (d && !d.contains(e.target)) d.classList.remove('open'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const d = document.getElementById('tSet'); if (d) d.classList.remove('open'); } });
 $('#logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 $('#tabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  const dd = $('#tSet');
+  if (b.classList.contains('tdb')) { const o = dd.classList.toggle('open'); b.setAttribute('aria-expanded', o); return; }
+  if (!b.dataset.t) return;
+  document.querySelectorAll('#tabs button[data-t]').forEach(x => x.classList.toggle('on', x === b));
+  const inSet = dd.contains(b);
+  dd.querySelector('.tdb').classList.toggle('on', inSet);
+  dd.querySelector('.tsel').textContent = inSet ? ' · ' + b.firstChild.textContent.trim() : '';
+  dd.classList.remove('open'); dd.querySelector('.tdb').setAttribute('aria-expanded', false);
   ['orders', 'appts', 'clients', 'check', 'reports', 'news', 'loyal', 'products', 'categories', 'services', 'team', 'delivery', 'staff'].forEach(t => $('#t-' + t).classList.toggle('hide', t !== b.dataset.t));
 };
 
