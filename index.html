@@ -856,6 +856,7 @@ async function loadSteps(){
   if(!window.laxData) return;
   let st; try{ st=(await laxData()).settings.loyalty_steps; }catch(e){ return; }
   if(!Array.isArray(st)) return; // nije podešeno — ostaje zadani tekst
+  st=st.filter(x=>x.show!==false);
   const el=document.getElementById('lSteps');
   if(!st.length){ el.hidden=true; return; }
   el.style.gridTemplateColumns='repeat('+st.length+',1fr)';

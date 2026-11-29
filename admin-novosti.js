@@ -144,18 +144,19 @@
     ls = Array.isArray(data && data.value) ? data.value.map(x => ({...x})) : LS_DEF.map(x => ({...x})); drawLs();
   }
   function drawLs() {
-    $('#lsList').innerHTML = ls.map((x, i) => `<div class="card lsrow">
+    $('#lsList').innerHTML = ls.map((x, i) => `<div class="card lsrow ${x.show === false ? 'off' : ''}">
       <div><label class="l">Veliko</label><input class="big" data-ls="${i}" data-k="v" value="${esc(x.v || '')}" maxlength="10" placeholder="npr. 1 KM"></div>
       <div><label class="l">Opis ispod</label><input data-ls="${i}" data-k="t" value="${esc(x.t || '')}" maxlength="60" placeholder="npr. = 1 bod za svaku uslugu"></div>
-      <button class="btn btn-red" data-lsx="${i}" title="Ukloni">×</button></div>`).join('') ||
+      <div class="lsr"><label class="ck" title="Prikaži ovu kućicu na sajtu"><input type="checkbox" data-ls="${i}" data-k="show" ${x.show !== false ? 'checked' : ''}> Na sajtu</label>
+      <button class="btn btn-red" data-lsx="${i}" title="Ukloni">×</button></div></div>`).join('') ||
       '<div class="card" style="color:var(--muted);text-align:center">Nema kućica — na početnoj se neće prikazati.</div>';
     $('#lsNew').disabled = ls.length >= 4;
   }
-  $('#lsList').addEventListener('input', e => { const t = e.target; if (t.dataset.ls == null) return; ls[+t.dataset.ls][t.dataset.k] = t.value; });
+  $('#lsList').addEventListener('input', e => { const t = e.target; if (t.dataset.ls == null) return; ls[+t.dataset.ls][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; if (t.type === 'checkbox') t.closest('.lsrow').classList.toggle('off', !t.checked); });
   $('#lsList').addEventListener('click', e => { const x = e.target.closest('[data-lsx]'); if (!x) return; ls.splice(+x.dataset.lsx, 1); drawLs(); });
-  $('#lsNew').onclick = () => { if (ls.length >= 4) return; ls.push({v: '', t: ''}); drawLs(); const f = document.querySelectorAll('#lsList input.big'); f[f.length - 1].focus(); };
+  $('#lsNew').onclick = () => { if (ls.length >= 4) return; ls.push({v: '', t: '', show: true}); drawLs(); const f = document.querySelectorAll('#lsList input.big'); f[f.length - 1].focus(); };
   $('#lsSave').onclick = async () => {
-    const val = ls.map(x => ({v: String(x.v || '').trim(), t: String(x.t || '').trim()})).filter(x => x.v || x.t);
+    const val = ls.map(x => ({v: String(x.v || '').trim(), t: String(x.t || '').trim(), show: x.show !== false})).filter(x => x.v || x.t);
     const {error} = await sb.from('lax_settings').upsert({key: 'loyalty_steps', value: val});
     if (error) return toast('Greška: ' + error.message);
     ls = val; drawLs(); toast('Sačuvano — na sajtu nakon „Objavi izmjene“'); if (window.pubStatus) pubStatus();
@@ -200,9 +201,10 @@
   $('#lsFill').onclick = () => {
     if (!LR) return toast('Pravila bodovanja nisu učitana');
     const L = LR, k = +L.km_per_point;
-    ls = [{v: k === 1 ? '1 KM' : num(k) + ' KM', t: '= 1 bod za svaku uslugu'}];
+    const old = ls; ls = [{v: k === 1 ? '1 KM' : num(k) + ' KM', t: '= 1 bod za svaku uslugu'}];
     if (+L.double_mult > 1) ls.push({v: '×' + num(L.double_mult), t: `bodova za dopunu u roku ${L.double_days} dana`});
     if (+L.welcome_points > 0) ls.push({v: '+' + L.welcome_points, t: 'bodova odmah za dobrodošlicu'});
+    ls.forEach((x, j) => { x.show = old[j] ? old[j].show !== false : true; });
     drawLs(); toast('Kućice popunjene — klikni „Sačuvaj kućice“, pa Objavi izmjene');
   };
   document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t === 'staff') { loadLs(); loadLr(); } });
