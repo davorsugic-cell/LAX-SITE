@@ -155,6 +155,14 @@
   $('#lsList').addEventListener('input', e => { const t = e.target; if (t.dataset.ls == null) return; ls[+t.dataset.ls][t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value; if (t.type === 'checkbox') t.closest('.lsrow').classList.toggle('off', !t.checked); });
   $('#lsList').addEventListener('click', e => { const x = e.target.closest('[data-lsx]'); if (!x) return; ls.splice(+x.dataset.lsx, 1); drawLs(); });
   $('#lsNew').onclick = () => { if (ls.length >= 4) return; ls.push({v: '', t: '', show: true}); drawLs(); const f = document.querySelectorAll('#lsList input.big'); f[f.length - 1].focus(); };
+  // kvačica "Na sajtu" se čuva odmah
+  $('#lsList').addEventListener('change', async e => {
+    const t = e.target; if (t.dataset.k !== 'show') return;
+    const val = ls.map(x => ({v: String(x.v || '').trim(), t: String(x.t || '').trim(), show: x.show !== false})).filter(x => x.v || x.t);
+    const {error} = await sb.from('lax_settings').upsert({key: 'loyalty_steps', value: val});
+    if (error) return toast('Greška: ' + error.message);
+    toast((t.checked ? 'Kućica uključena' : 'Kućica sakrivena') + ' — klikni „Objavi izmjene“ gore'); if (window.pubStatus) pubStatus();
+  });
   $('#lsSave').onclick = async () => {
     const val = ls.map(x => ({v: String(x.v || '').trim(), t: String(x.t || '').trim(), show: x.show !== false})).filter(x => x.v || x.t);
     const {error} = await sb.from('lax_settings').upsert({key: 'loyalty_steps', value: val});
