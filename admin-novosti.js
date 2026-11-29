@@ -215,5 +215,5 @@
     ls.forEach((x, j) => { x.show = old[j] ? old[j].show !== false : true; });
     drawLs(); toast('Kućice popunjene — klikni „Sačuvaj kućice“, pa Objavi izmjene');
   };
-  document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t === 'staff') { loadLs(); loadLr(); } });
+  document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t === 'loyal') { loadLs(); loadLr(); } });
 })();

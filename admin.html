@@ -271,6 +271,7 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
       <button data-t="check">Provjera</button>
       <button data-t="reports" class="adm">Izvještaji</button>
       <button data-t="news" class="adm">Novosti</button>
+      <button data-t="loyal" class="adm">♥ Vjernost</button>
       <button data-t="products" class="adm">Proizvodi</button>
       <button data-t="categories" class="adm">Kategorije</button>
       <button data-t="services" class="adm">Cjenovnik</button>
@@ -310,11 +311,9 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
       <p class="hint">Promet se računa samo od termina sa statusom <b>Završen</b>. Na kraju dana uporedite ukupno sa kasom.</p>
     </section>
 
-    <section id="t-staff" class="hide">
-      <div class="bar"><h2>Radnici</h2><button class="btn btn-gold" id="stNew">+ Novi radnik/ca</button></div>
-      <p class="hint">Uz šifru biraš ulogu: <b>👤 Radnik/ca</b> vidi Termine, Narudžbe, Klijente i Provjeru, a <b>⭐ Admin</b> dobija automatski sva prava (kao ti). Za prijavu klikni <b>🔑 Otvori šifru</b> — email i lozinka su već predloženi, a nakon toga dobiješ gotovu poruku s podacima za prijavu koju mu/joj pošalješ na Viber ili WhatsApp.</p>
-      <div id="stList"></div>
-      <div class="bar" style="margin-top:34px"><h2>Nagrade programa vjernosti</h2><button class="btn btn-gold" id="rwNew">+ Nova nagrada</button></div>
+    <section id="t-loyal" class="hide">
+      <p class="hint" style="margin-top:0">Sve o programu vjernosti na jednom mjestu: nagrade, pravila bodovanja i kućice koje se vide na početnoj.</p>
+      <div class="bar"><h2>Nagrade programa vjernosti</h2><button class="btn btn-gold" id="rwNew">+ Nova nagrada</button></div>
       <div id="rwList"></div>
       <div class="bar" style="margin-top:34px"><h2>Pravila bodovanja</h2></div>
       <p class="hint">Kako se stvarno računaju bodovi. Promjena važi odmah, za sve termine koje od sada označiš kao „Završen“ i za nove klijente — već dodijeljeni bodovi se ne mijenjaju.</p>
@@ -324,6 +323,12 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
         Ovo je samo tekst za klijente — sam obračun bodova se ovim ne mijenja.</p>
       <div id="lsList"></div>
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="lsFill">↻ Popuni iz pravila bodovanja</button><button class="btn btn-gold" id="lsSave">Sačuvaj kućice</button></div>
+    </section>
+
+    <section id="t-staff" class="hide">
+      <div class="bar"><h2>Radnici</h2><button class="btn btn-gold" id="stNew">+ Novi radnik/ca</button></div>
+      <p class="hint">Uz šifru biraš ulogu: <b>👤 Radnik/ca</b> vidi Termine, Narudžbe, Klijente i Provjeru, a <b>⭐ Admin</b> dobija automatski sva prava (kao ti). Za prijavu klikni <b>🔑 Otvori šifru</b> — email i lozinka su već predloženi, a nakon toga dobiješ gotovu poruku s podacima za prijavu koju mu/joj pošalješ na Viber ili WhatsApp.</p>
+      <div id="stList"></div>
     </section>
 
     <section id="t-products" class="hide">
@@ -485,7 +490,7 @@ $('#logout').onclick = async () => { await sb.auth.signOut(); location.reload();
 $('#tabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-  ['orders', 'appts', 'clients', 'check', 'reports', 'news', 'products', 'categories', 'services', 'team', 'delivery', 'staff'].forEach(t => $('#t-' + t).classList.toggle('hide', t !== b.dataset.t));
+  ['orders', 'appts', 'clients', 'check', 'reports', 'news', 'loyal', 'products', 'categories', 'services', 'team', 'delivery', 'staff'].forEach(t => $('#t-' + t).classList.toggle('hide', t !== b.dataset.t));
 };
 
 // ---------- narudžbe ----------

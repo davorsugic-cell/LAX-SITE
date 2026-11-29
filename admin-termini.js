@@ -458,6 +458,7 @@
   // =========================================================
   // RADNICE I NAGRADE (admin)
   // =========================================================
+  document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t === 'loyal') loadStaffAdmin(); });
   async function loadStaffAdmin() {
     const r = await sb.from('lax_rewards').select('*').order('points');
     if (!r.error) rewards = r.data;

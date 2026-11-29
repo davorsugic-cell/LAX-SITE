@@ -415,6 +415,7 @@ nav.main a.lp i{position:absolute;top:-6px;right:-4px;font-style:normal;backgrou
 .lcard .heart{position:absolute;right:26px;top:26px;color:#e07b98;font-size:22px}
 @media(max-width:960px){.loy{grid-template-columns:1fr;padding:44px 32px;gap:36px}.lcard{max-width:420px;transform:rotate(-2deg)}}
 @media(max-width:600px){.loy{padding:34px 22px;border-radius:22px}.loy .steps{gap:8px}.loy .stp{padding:14px 10px}.loy .stp b{font-size:24px}.loy .stp span{font-size:12px}.promo{font-size:13px}.promo .wrap{gap:8px;flex-wrap:nowrap}.promo .lg{display:none}}
+[hidden]{display:none!important}
 </style>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -858,7 +859,7 @@ async function loadSteps(){
   if(!Array.isArray(st)) return; // nije podešeno — ostaje zadani tekst
   st=st.filter(x=>x.show!==false);
   const el=document.getElementById('lSteps');
-  if(!st.length){ el.hidden=true; return; }
+  if(!st.length){ el.style.display='none'; const rw=document.getElementById('rwList'); if(rw) rw.style.marginTop='24px'; return; }
   el.style.gridTemplateColumns='repeat('+st.length+',1fr)';
   el.innerHTML=st.map(x=>`<div class="stp"><b>${escH(x.v)}</b><span>${escH(x.t)}</span></div>`).join('');
 }
