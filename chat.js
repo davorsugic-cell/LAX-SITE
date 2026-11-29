@@ -8,7 +8,8 @@
   var ADDR = 'Aleja Svetog Save 17, 78000 Banja Luka';
   // radno vrijeme: 1=pon … 6=sub, nedjelja zatvoreno
   var HOURS = {1: [12, 19], 2: [12, 19], 3: [12, 19], 4: [9, 16], 5: [9, 16], 6: [9, 15]};
-  var DAYS = ['Nedjelja', 'Ponedjeljak', 'Utorak', 'Srijeda', 'Četvrtak', 'Petak', 'Subota'];
+  var EN = !!window.LAX_EN;
+  var DAYS = EN ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['Nedjelja', 'Ponedjeljak', 'Utorak', 'Srijeda', 'Četvrtak', 'Petak', 'Subota'];
   var CAT = {kosa: 'Kosa', nokti: 'Nokti', trepavice: 'Trepavice i obrve', trajna: 'Trajna šminka', lice: 'Tretmani lica', tijelo: 'Tijelo i depilacija', sminkanje: 'Šminkanje', edukacije: 'Edukacije'};
 
   var G = '#a8803f', G2 = '#c9a467', INK = '#2b2420', BG = '#f7f1ea', LINE = '#e8dccd', MUT = '#7a6c60';
@@ -80,11 +81,12 @@
   // ---------- status otvoreno / zatvoreno ----------
   function status() {
     var n = new Date(), d = n.getDay(), h = n.getHours() + n.getMinutes() / 60, H = HOURS[d];
-    if (H && h >= H[0] && h < H[1]) return {open: true, txt: 'Otvoreno do ' + H[1] + ':00'};
+    if (H && h >= H[0] && h < H[1]) return {open: true, txt: (EN ? 'Open until ' : 'Otvoreno do ') + H[1] + ':00'};
     for (var k = 0; k < 7; k++) {
       var dd = (d + k) % 7, X = HOURS[dd];
       if (!X) continue;
-      if (k === 0 && h < X[0]) return {open: false, txt: 'Zatvoreno · otvaramo danas u ' + X[0] + 'h'};
+      if (k === 0 && h < X[0]) return {open: false, txt: EN ? 'Closed · opening today at ' + X[0] + ':00' : 'Zatvoreno · otvaramo danas u ' + X[0] + 'h'};
+      if (k > 0 && EN) return {open: false, txt: 'Closed · opening ' + (k === 1 ? 'tomorrow' : 'on ' + DAYS[dd]) + ' at ' + X[0] + ':00'};
       if (k > 0) return {open: false, txt: 'Zatvoreno · otvaramo ' + (k === 1 ? 'sutra' : DAYS[dd].toLowerCase().replace('ponedjeljak', 'u ponedjeljak').replace(/^(utorak|četvrtak|petak)$/, 'u $1').replace('srijeda', 'u srijedu').replace('subota', 'u subotu')) + ' u ' + X[0] + 'h'};
     }
     return {open: false, txt: ''};
@@ -113,7 +115,7 @@
   }
   function more() { chips([['💰 Cijene', prices], ['📅 Zakazivanje', book], ['🕐 Radno vrijeme', hours], ['📍 Lokacija', place], ['♥ Moji bodovi', points], ['🛍 Shop', shop], ['💬 Pišite nam', contact]]); }
   function go(kind, txt) {
-    var t = encodeURIComponent(txt || 'Pozdrav! 💛');
+    var t = encodeURIComponent(window.laxT ? window.laxT(txt || 'Pozdrav! 💛') : (txt || 'Pozdrav! 💛'));
     var L = {
       v: ['v', I.v, 'Viber', 'viber://chat?number=%2B' + PHONE.slice(1) + '&draft=' + t],
       w: ['w', I.w, 'WhatsApp', 'https://wa.me/' + WA + '?text=' + t],
@@ -130,7 +132,7 @@
   }
   function hours() {
     var d = new Date().getDay(), s = status();
-    var rows = [1, 2, 3, 4, 5, 6, 0].map(function (k) { var H = HOURS[k]; return '<span' + (k === d ? ' class="t"' : '') + '>' + DAYS[k] + (k === d ? ' (danas)' : '') + '</span><span' + (k === d ? ' class="t"' : '') + '>' + (H ? H[0] + ':00 – ' + H[1] + ':00' : 'zatvoreno') + '</span>'; }).join('');
+    var rows = [1, 2, 3, 4, 5, 6, 0].map(function (k) { var H = HOURS[k]; return '<span' + (k === d ? ' class="t"' : '') + '>' + DAYS[k] + (k === d ? (EN ? ' (today)' : ' (danas)') : '') + '</span><span' + (k === d ? ' class="t"' : '') + '>' + (H ? H[0] + ':00 – ' + H[1] + ':00' : (EN ? 'closed' : 'zatvoreno')) + '</span>'; }).join('');
     add('🕐 <b>Radno vrijeme</b><div class="lc-hr">' + rows + '</div><small>' + esc(s.txt) + '</small>');
     setTimeout(more, 300);
   }
@@ -177,12 +179,12 @@
   }
   function priceTxt(s, show) {
     if (!show || s.price == null) return 'na upit';
-    return (s.price_from ? 'od ' : '') + km(+s.price);
+    return (s.price_from ? (EN ? 'from ' : 'od ') : '') + km(+s.price);
   }
   function showList(L, D, title) {
     var show = !(D && D.settings && D.settings.services_show_prices === false);
     var rows = L.slice(0, 14).map(function (s) {
-      return '<div><span>' + esc(s.name) + (s.duration_min ? '<small>oko ' + s.duration_min + ' min' + (s.description ? ' · ' + esc(s.description) : '') + '</small>' : (s.description ? '<small>' + esc(s.description) + '</small>' : '')) + '</span><b>' + priceTxt(s, show) + '</b></div>';
+      return '<div><span>' + esc(s.name) + (s.duration_min ? '<small>' + (EN ? 'approx. ' : 'oko ') + s.duration_min + ' min' + (s.description ? ' · ' + esc(s.description) : '') + '</small>' : (s.description ? '<small>' + esc(s.description) + '</small>' : '')) + '</span><b>' + priceTxt(s, show) + '</b></div>';
     }).join('');
     add((title ? '<b>' + esc(title) + '</b>' : '') + '<div class="lc-pr">' + rows + '</div>' + (L.length > 14 ? '<small>… i još ' + (L.length - 14) + ' u <a href="/#usluge">cjenovniku</a>.</small>' : ''));
     setTimeout(function () { chips([['📅 Zakažite termin', book], ['💰 Druge cijene', prices], ['↩ Ostala pitanja', more]]); }, 300);
@@ -190,13 +192,13 @@
 
   // ---------- slobodno pitanje ----------
   var KEYS = [
-    [/radn\w* vrijem|kad\w* radite|otvoren|zatvoren|subot|nedjelj|nedelj|do kad/, hours],
-    [/gdje|adres|lokacij|mapa|parking|kako doc|nalazite/, place],
-    [/bod|vjernost|lojal|nagrad|kartic/, points],
-    [/shop|kupi|naruc|dostav|pouzec|preparat/, shop],
-    [/zakaz|termin|slobod|rezerv/, book],
-    [/broj|telefon|pozov|viber|whats|instagram|kontakt/, contact],
-    [/cijen|cjen|kosta|kolik|ponud|usluga|usluge/, prices]
+    [/radn\w* vrijem|kad\w* radite|otvoren|zatvoren|subot|nedjelj|nedelj|do kad|hours|open|closed|when/, hours],
+    [/gdje|adres|lokacij|mapa|parking|kako doc|nalazite|where|address|locat|direction|map/, place],
+    [/bod|vjernost|lojal|nagrad|kartic|point|loyal|reward|card/, points],
+    [/shop|kupi|naruc|dostav|pouzec|preparat|buy|order|deliver|product/, shop],
+    [/zakaz|termin|slobod|rezerv|book|appointment|reserv|availab/, book],
+    [/broj|telefon|pozov|viber|whats|instagram|kontakt|phone|call|contact/, contact],
+    [/cijen|cjen|kosta|kolik|ponud|usluga|usluge|price|cost|how much|service/, prices]
   ];
   function ask(q) {
     body.querySelectorAll('.lc-q').forEach(function (x) { x.remove(); });
@@ -205,7 +207,7 @@
     data().then(function (D) {
       var S = D && D.services || [];
       // pronađi usluge po riječima iz pitanja
-      var words = n.split(/[^a-z0-9]+/).filter(function (w) { return w.length > 2 && ['koliko', 'kosta', 'cijena', 'cijene', 'imate', 'radite', 'treba', 'traje', 'jeste', 'molim', 'pozdrav', 'zanima', 'kod', 'vas', 'sta', 'koja', 'koje', 'koji', 'mogu', 'li', 'za'].indexOf(w) < 0; });
+      var words = n.split(/[^a-z0-9]+/).filter(function (w) { return w.length > 2 && ['koliko', 'kosta', 'cijena', 'cijene', 'imate', 'radite', 'treba', 'traje', 'jeste', 'molim', 'pozdrav', 'zanima', 'kod', 'vas', 'sta', 'koja', 'koje', 'koji', 'mogu', 'li', 'za', 'how', 'much', 'the', 'price', 'cost', 'does', 'you', 'have', 'what', 'for', 'and', 'can', 'get'].indexOf(w) < 0; });
       // ako pitanje spominje vrstu usluge, traži samo u njoj
       var CK = {nokti: /nokt|manikir|pedikir|gel|lak\b|french/, kosa: /\bkos[aeiu]\b|ruska kosa|kose\b/, trepavice: /trepav|obrv|lash|brow/,
         trajna: /trajn|microblad|puder|eyeliner|ruz/, lice: /\blic[ea]\b|hidro|piling|jelly/, tijelo: /depil|vosak|voskom|masaz|pazuh|nausnic/, sminkanje: /sminka|spray|tan\b/};

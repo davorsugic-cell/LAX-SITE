@@ -23,6 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
 <script src="/config.js"></script>
+<script src="/lang.js"></script>
 <script src="/book.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script src="/data.js" defer></script>
@@ -400,7 +401,7 @@ nav.main a.lp i{position:absolute;top:-6px;right:-4px;font-style:normal;backgrou
 .loy .stp span{display:block;font-size:14px;line-height:1.45;margin-top:8px;color:var(--ink)}
 .ly-soon .open-only{display:none!important}html:not(.ly-soon) .soon-only{display:none!important}
 .loy .lsoon .stp b{font-size:26px}.loy .lsoon .stp span{font-family:var(--serif);font-size:20px;line-height:1.15}
-.ly-soon .lcard .pts{filter:blur(9px);user-select:none}
+.ly-soon .lcard .pts{filter:blur(9px);user-select:none}.ly-soon .lcard .nx.soon-only{padding-right:150px}
 .loy h2 .lsw{font-style:normal;text-transform:uppercase;letter-spacing:.08em;background:linear-gradient(90deg,#a8803f,#d8b679,#b4506b);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lstamp{position:absolute;right:22px;bottom:22px;border:1.5px solid var(--gold2);color:var(--gold2);border-radius:30px;padding:6px 16px;font-size:12px;letter-spacing:.28em;text-transform:uppercase;transform:rotate(-6deg);background:rgba(43,36,32,.6)}
 .loy .rw{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
@@ -748,7 +749,16 @@ function nowBL(){
   return {d:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday), m:(+p.hour%24)*60+(+p.minute)};
 }
 function nextOpen(d){for(let i=1;i<=7;i++){const n=(d+i)%7;if(H[n])return {n,i};}}
+const ENDAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function statusEN(){
+  const {d,m}=nowBL(), t=H[d], nx=nextOpen(d), kad=nx.i===1?'tomorrow':'on '+ENDAY[nx.n];
+  if(!t) return {cls:'closed',txt:`Today is ${ENDAY[d]} — <b>we are closed on ${ENDAY[d]}s</b>. See you ${kad} from ${hh(H[nx.n][0])}.`,short:`Closed on ${ENDAY[d]}s · opening ${kad} at ${hh(H[nx.n][0])}`};
+  if(m<t[0]*60) return {cls:'soon',txt:`Today (${ENDAY[d]}) we work <b>${hh(t[0])} – ${hh(t[1])}</b> · opening at ${hh(t[0])}`,short:`Opening today at ${hh(t[0])}, open until ${hh(t[1])}`};
+  if(m<t[1]*60) return {cls:'open-now',txt:`<b>We are open now</b> · today (${ENDAY[d]}) until ${hh(t[1])}`,short:`Open now · today until ${hh(t[1])}`};
+  return {cls:'closed',txt:`We are closed for today · opening ${kad} at <b>${hh(H[nx.n][0])}</b>`,short:`Closed · opening ${kad} at ${hh(H[nx.n][0])}`};
+}
 function status(){
+  if(window.LAX_EN) return statusEN();
   const {d,m}=nowBL(), t=H[d];
   const nx=nextOpen(d), kad=nx.i===1?'sutra':U_DAN[nx.n], kadDan=nx.i===1?`sutra (${DAN[nx.n]})`:U_DAN[nx.n];
   if(!t) return {cls:'closed',txt:`Danas je ${DAN[d]} — <b>${DANOM[d]} ne radimo</b>. Vidimo se ${kadDan} od ${hh(H[nx.n][0])}.`,short:`${DANOM[d][0].toUpperCase()+DANOM[d].slice(1)} ne radimo · otvaramo ${kad} u ${hh(H[nx.n][0])}`};
