@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bs">
+<html lang="bs" class="ly-soon">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -398,6 +398,10 @@ nav.main a.lp i{position:absolute;top:-6px;right:-4px;font-style:normal;backgrou
 .loy .stp{background:rgba(255,255,255,.7);border:1px solid #ecd3d6;border-radius:18px;padding:18px 16px}
 .loy .stp b{display:block;font-family:var(--serif);font-size:30px;font-weight:500;color:#b4506b;line-height:1}
 .loy .stp span{display:block;font-size:14px;line-height:1.45;margin-top:8px;color:var(--ink)}
+.ly-soon .open-only{display:none!important}html:not(.ly-soon) .soon-only{display:none!important}
+.loy .lsoon .stp b{font-size:26px}.loy .lsoon .stp span{font-family:var(--serif);font-size:20px;line-height:1.15}
+.ly-soon .lcard .pts{filter:blur(9px);user-select:none}
+.lstamp{position:absolute;right:22px;bottom:22px;border:1.5px solid var(--gold2);color:var(--gold2);border-radius:30px;padding:6px 16px;font-size:12px;letter-spacing:.28em;text-transform:uppercase;transform:rotate(-6deg);background:rgba(43,36,32,.6)}
 .loy .rw{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
 .loy .rw span{background:#fff;border:1px solid #ecd3d6;border-radius:30px;padding:8px 14px;font-size:13.5px;color:var(--ink)}
 .loy .rw span b{color:#b4506b;font-weight:600;margin-right:6px}
@@ -422,7 +426,7 @@ nav.main a.lp i{position:absolute;top:-6px;right:-4px;font-style:normal;backgrou
 </head>
 <body>
 
-<a class="promo" href="#vjernost"><div class="wrap"><span class="nw">NOVO</span><span><b>Program vjernosti</b><span class="lg"> — za svaki tretman skupljate bodove i birate nagradu</span></span><span class="go">Saznajte više →</span></div></a>
+<a class="promo" href="#vjernost"><div class="wrap"><span class="nw"><span class="open-only">NOVO</span><span class="soon-only">USKORO</span></span><span><b>Program vjernosti</b><span class="lg open-only"> — za svaki tretman skupljate bodove i birate nagradu</span><span class="lg soon-only"> — uskoro bodovi za svaki tretman i tretmani na poklon</span></span><span class="go">Saznajte više →</span></div></a>
 <div class="topbar" id="topbar" role="status"><div class="wrap"><span class="dot"></span><span id="tbText">Radno vrijeme: pon–sri 12–19 · čet–pet 09–16 · sub 09–15 · nedjeljom ne radimo</span></div></div>
 <header id="top">
   <div class="wrap hdr">
@@ -442,7 +446,7 @@ nav.main a.lp i{position:absolute;top:-6px;right:-4px;font-style:normal;backgrou
         </div>
       </div>
       <a href="/shop">Shop</a>
-      <a href="#vjernost" class="lp">♥ Bodovi <i>NOVO</i></a>
+      <a href="#vjernost" class="lp">♥ Bodovi <i class="open-only">NOVO</i><i class="soon-only">USKORO</i></a>
       <div class="dd" id="dd">
         <button type="button" aria-expanded="false" aria-controls="ddp">Kontakt <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m3 4.5 3 3 3-3"/></svg></button>
         <div class="ddp" id="ddp">
@@ -568,18 +572,25 @@ nav.main a.lp i{position:absolute;top:-6px;right:-4px;font-style:normal;backgrou
   <div class="wrap">
     <div class="loy reveal">
       <div>
-        <div class="eyebrow">Program vjernosti · novo</div>
+        <div class="eyebrow"><span class="open-only">Program vjernosti · novo</span><span class="soon-only">Program vjernosti · uskoro ✨</span></div>
         <h2>Vaša ljepota <em>se isplati</em></h2>
-        <p>Za svaki tretman u LAX Studiju skupljate bodove, a bodove mijenjate za tretmane na poklon.</p>
-        <div class="steps" id="lSteps">
+        <p class="open-only">Za svaki tretman u LAX Studiju skupljate bodove, a bodove mijenjate za tretmane na poklon.</p>
+        <p class="soon-only">Pripremamo novi bonitet za naše vjerne klijente — uskoro će vam se svaka posjeta vraćati kroz bodove i tretmane na poklon.</p>
+        <div class="steps soon-only lsoon">
+          <div class="stp"><b>✦</b><span>Bodovi za svaki tretman</span></div>
+          <div class="stp"><b>↻</b><span>Bonus za redovne posjete</span></div>
+          <div class="stp"><b>🎁</b><span>Tretmani na poklon</span></div>
+        </div>
+        <div class="steps open-only" id="lSteps">
           <div class="stp"><b>1 KM</b><span>= 1 bod za svaku uslugu</span></div>
           <div class="stp"><b>×2</b><span>duplo bodova za dopunu na vrijeme</span></div>
           <div class="stp"><b>+20</b><span>bodova odmah za dobrodošlicu</span></div>
         </div>
-        <div class="rw" id="rwList" hidden></div>
+        <div class="rw open-only" id="rwList" hidden></div>
         <div class="lbtns">
           <a href="tel:+38766864406" class="btn btn-gold" data-book>Zakažite i počnite skupljati</a>
-          <a href="/bodovi" class="btn btn-line lmy">♥ Provjerite svoje bodove</a>
+          <a href="/bodovi" class="btn btn-line lmy open-only">♥ Provjerite svoje bodove</a>
+          <a href="viber://chat?number=%2B38766864406&amp;draft=Pozdrav!%20%F0%9F%92%9B%20Javite%20mi%20kad%20krene%20LAX%20program%20vjernosti." class="btn btn-line lmy soon-only">♥ Javite mi kad krene</a>
         </div>
       </div>
       <div class="lcard" aria-hidden="true">
@@ -588,7 +599,9 @@ nav.main a.lp i{position:absolute;top:-6px;right:-4px;font-style:normal;backgrou
         <div class="hi">Ćao, Sanja</div>
         <div class="pts">340<small>bodova</small></div>
         <div class="bar"><i id="lcBar"></i></div>
-        <div class="nx" id="lcNx">Za svaki tretman skupljaš bodove.</div>
+        <div class="nx open-only" id="lcNx">Za svaki tretman skupljaš bodove.</div>
+        <div class="nx soon-only">Vaša kartica vjernosti stiže uskoro ✨</div>
+        <span class="lstamp soon-only">Uskoro</span>
       </div>
     </div>
   </div>
@@ -864,6 +877,8 @@ async function loadSteps(){
   el.innerHTML=st.map(x=>`<div class="stp"><b>${escH(x.v)}</b><span>${escH(x.t)}</span></div>`).join('');
 }
 window.addEventListener('DOMContentLoaded',loadSteps);
+// --- Program vjernosti: "uskoro" dok se u adminu ne uključi (♥ Vjernost → Program aktivan na sajtu) ---
+window.addEventListener('DOMContentLoaded',async()=>{ if(!window.laxData) return; try{ const D=await laxData(); if(D.settings&&D.settings.loyalty_open===true) document.documentElement.classList.remove('ly-soon'); }catch(e){} });
 document.querySelectorAll('.svc[data-cat]').forEach(c=>c.addEventListener('click',e=>{e.preventDefault();openPl(c.dataset.cat)}));
 document.getElementById('plX').onclick=closePl; plOv.onclick=closePl;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePl()});

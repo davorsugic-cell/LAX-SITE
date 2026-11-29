@@ -169,6 +169,24 @@
     if (error) return toast('Greška: ' + error.message);
     ls = val; drawLs(); toast('Sačuvano — na sajtu nakon „Objavi izmjene“'); if (window.pubStatus) pubStatus();
   };
+  // ---------- program vjernosti: uskoro / aktivan na početnoj ----------
+  async function loadLoySw() {
+    const {data} = await sb.from('lax_settings').select('value').eq('key', 'loyalty_open').maybeSingle();
+    drawLoySw(!!data && data.value === true);
+  }
+  function drawLoySw(on) {
+    $('#loyOpen').checked = on; $('#loySw').classList.toggle('on', on);
+    $('#loySwTxt').textContent = on ? 'Uključeno: na početnoj se vide kućice, nagrade i „Provjerite svoje bodove“ (nakon „Objavi izmjene“).'
+      : 'Isključeno: na početnoj piše „Program vjernosti · uskoro“, bez iznosa i nagrada. Bodovi se u salonu i dalje normalno skupljaju.';
+  }
+  $('#loyOpen').onchange = async e => {
+    const on = e.target.checked;
+    if (!await askConfirm(on ? 'Pokrenuti program na sajtu?' : 'Vratiti na „Uskoro“?', on ? 'Na početnoj će se prikazati pravila, nagrade i provjera bodova čim klikneš „Objavi izmjene“.' : 'Na početnoj će pisati „uskoro“, bez iznosa i nagrada, nakon „Objavi izmjene“.', on ? 'Pokreni' : 'Vrati na Uskoro', false)) { e.target.checked = !on; return; }
+    const {error} = await sb.from('lax_settings').upsert({key: 'loyalty_open', value: on});
+    if (error) { e.target.checked = !on; return toast('Greška: ' + error.message); }
+    drawLoySw(on); toast('Sačuvano — klikni „Objavi izmjene“ gore'); if (window.pubStatus) pubStatus();
+  };
+
   // ---------- PRAVA pravila bodovanja (lax_loyalty) ----------
   const CATS = {kosa: 'Kosa i nadogradnja', nokti: 'Nokti', trepavice: 'Trepavice i obrve', trajna: 'Trajna šminka', lice: 'Tretmani lica', tijelo: 'Tretmani tijela', sminkanje: 'Šminkanje', edukacije: 'Edukacije'};
   let LR = null;
@@ -215,5 +233,5 @@
     ls.forEach((x, j) => { x.show = old[j] ? old[j].show !== false : true; });
     drawLs(); toast('Kućice popunjene — klikni „Sačuvaj kućice“, pa Objavi izmjene');
   };
-  document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t === 'loyal') { loadLs(); loadLr(); } });
+  document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t === 'loyal') { loadLs(); loadLr(); loadLoySw(); } });
 })();

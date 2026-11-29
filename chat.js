@@ -144,6 +144,9 @@
     setTimeout(more, 300);
   }
   function points() {
+    data().then(function (D) { if (D && D.settings && D.settings.loyalty_open !== true) { add('♥ <b>LAX program vjernosti stiže uskoro!</b><br>Pripremamo novi bonitet: bodovi za svaki tretman i tretmani na poklon. Pišite nam i javićemo vam čim krene.' + go('vw', 'Pozdrav! 💛 Javite mi kad krene LAX program vjernosti.')); setTimeout(more, 300); } else pointsOpen(); });
+  }
+  function pointsOpen() {
     add('♥ <b>LAX program vjernosti</b><br>Za svaki tretman skupljate bodove, a bodove mijenjate za tretmane na poklon. Svoje bodove i nagrade vidite preko ličnog linka koji vam pošaljemo.' +
       '<div class="lc-go"><a class="g" href="/bodovi">♥ Provjerite svoje bodove</a></div>');
     setTimeout(more, 300);
