@@ -4,7 +4,7 @@
   const CAT = {kosa: 'Nadogradnja kose', nokti: 'Nokti', trepavice: 'Trepavice i obrve', trajna: 'Trajna šminka', lice: 'Tretmani lica', tijelo: 'Tretmani tijela', sminkanje: 'Šminkanje', edukacije: 'Edukacije'};
   const MS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec'];
   const MN = ['Januar', 'Februar', 'Mart', 'April', 'Maj', 'Juni', 'Juli', 'Avgust', 'Septembar', 'Oktobar', 'Novembar', 'Decembar'];
-  const REP = [['promet', 'Promet i radnici'], ['usluge', 'Usluge'], ['klijenti', 'Klijenti i bodovi'], ['shop', 'Shop']];
+  const REP = [['promet', 'Promet i radnici'], ['usluge', 'Usluge'], ['klijenti', 'Klijenti i bodovi'], ['shop', 'Shop'], ['sajt', 'Kontakti sa sajta']];
   let rep = 'promet', D = null, cur = null, from, to, label;
 
   const sec = document.createElement('section');
@@ -55,29 +55,30 @@
     $('#rpOut').innerHTML = '<div class="card" style="color:var(--muted)">Učitavanje…</div>';
     const F = from.toISOString(), T = to.toISOString();
     try {
-      const [ap, pts, ord, cl, st] = await Promise.all([
+      const [ap, pts, ord, cl, st, wc] = await Promise.all([
         all(() => sb.from('lax_appointments').select('*').gte('starts_at', F).lt('starts_at', T).order('starts_at')),
         all(() => sb.from('lax_points').select('client_id,delta,reason,created_at').gte('created_at', F).lt('created_at', T)),
         all(() => sb.from('lax_orders').select('*').gte('created_at', F).lt('created_at', T).order('created_at')),
         all(() => sb.from('lax_client_balance').select('*').order('name')),
-        sb.from('lax_staff').select('*').order('sort').then(r => { if (r.error) throw r.error; return r.data; })
+        sb.from('lax_staff').select('*').order('sort').then(r => { if (r.error) throw r.error; return r.data; }),
+        all(() => sb.from('lax_web_clicks').select('kind,page,src,lang,dev,created_at').gte('created_at', F).lt('created_at', T).order('created_at')).catch(() => null)
       ]);
-      D = {ap: ap.map(a => ({...a, s: new Date(a.starts_at)})), pts, ord, cl, st};
+      D = {ap: ap.map(a => ({...a, s: new Date(a.starts_at)})), pts, ord, cl, st, wc};
       draw();
     } catch (e) { $('#rpOut').innerHTML = '<div class="card">Greška: ' + esc(e.message || e) + '</div>'; }
   }
 
   // ---------- grafikon po danima ili mjesecima ----------
-  function buckets(L, val) {
+  function buckets(L, val, sun) {
     const days = Math.round((to - from) / 864e5), byMonth = days > 62, B = [];
     if (byMonth) for (let d = new Date(from); d < to; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) B.push({k: d.getFullYear() + '-' + d.getMonth(), l: MS[d.getMonth()] + (from.getFullYear() !== new Date(to - 1).getFullYear() ? ' ' + String(d.getFullYear()).slice(2) : ''), v: 0});
-    else for (let d = new Date(from); d < to; d.setDate(d.getDate() + 1)) if (d.getDay() !== 0) B.push({k: ymd(d), l: d.getDate() + '.', v: 0, w: d.getDay() === 1});
+    else for (let d = new Date(from); d < to; d.setDate(d.getDate() + 1)) if (sun || d.getDay() !== 0) B.push({k: ymd(d), l: d.getDate() + '.', v: 0, w: d.getDay() === 1});
     const idx = Object.fromEntries(B.map((b, i) => [b.k, i]));
     L.forEach(x => { const d = x.s || new Date(x.created_at), k = byMonth ? d.getFullYear() + '-' + d.getMonth() : ymd(d); if (idx[k] != null) B[idx[k]].v += val(x); });
     return {B, byMonth};
   }
-  function chart(title, L, val, fmt) {
-    const {B, byMonth} = buckets(L, val), mx = Math.max(1, ...B.map(b => b.v));
+  function chart(title, L, val, fmt, sun) {
+    const {B, byMonth} = buckets(L, val, sun), mx = Math.max(1, ...B.map(b => b.v));
     return {title: title + (byMonth ? ' po mjesecima' : ' po danima'), html: `<div class="rpch">${B.map(b => `<div class="c${b.w ? ' w' : ''}" title="${esc(b.l)} ${esc(fmt(b.v))}"><span class="v">${b.v ? esc(fmt(b.v).replace(' KM', '')) : ''}</span><i style="height:${Math.round(b.v / mx * 100)}%"></i><span class="l">${esc(b.l)}</span></div>`).join('')}</div>`,
       csv: {head: [byMonth ? 'Mjesec' : 'Dan', title], rows: B.map(b => [b.l, b.v])}};
   }
@@ -143,7 +144,23 @@
         {title: 'Artikli prodani uz termine', head: ['Artikal', 'Komada', 'Iznos'], num: [1, 2], rows: xs.map(x => [x.n, x.q, km(x.p)]), csv: xs.map(x => [x.n, x.q, x.p]), empty: 'Nema artikala prodanih uz termine.'},
         {title: 'Narudžbe po statusu', head: ['Status', 'Broj'], num: [1], rows: stc, csv: stc, empty: 'Nema narudžbi.'}]};
   }
-  const RF = {promet: rPromet, usluge: rUsluge, klijenti: rKlijenti, shop: rShop};
+  function rSajt() {
+    const W = D.wc || [], KN = {viber: 'Viber poruka', whatsapp: 'WhatsApp poruka', poziv: 'Poziv (tel.)', instagram: 'Instagram', chat: 'Otvoren chat', zakazi: 'Otvoren prozor Zakažite', mapa: 'Upute / mapa', recenzija: 'Google recenzija'};
+    const PG = {'/': 'Početna', '/index': 'Početna', '/shop': 'Shop', '/bodovi': 'Bodovi', '/nokti': 'Nokti', '/nadogradnja-kose': 'Nadogradnja kose', '/trepavice-i-obrve': 'Trepavice i obrve', '/trajna-sminka': 'Trajna šminka', '/tretmani-lica': 'Tretmani lica', '/tretmani-tijela': 'Tretmani tijela', '/sminkanje': 'Šminkanje', '/edukacije': 'Edukacije'};
+    const SR = {stranica: 'Dugme na stranici', zakazi: 'Prozor Zakažite', meni: 'Meni / traka gore', chat: 'Chat', footer: 'Dno stranice'};
+    const cnt = (f, M) => { const o = {}; W.forEach(x => { const k = f(x) || '—'; o[k] = (o[k] || 0) + 1; }); return Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => [M && M[k] || k, v]); };
+    const contact = W.filter(x => /viber|whatsapp|poziv|instagram/.test(x.kind)), n = k => W.filter(x => x.kind === k).length;
+    const tb = (title, L, h, empty) => { const mx = Math.max(0, ...L.map(x => x[1])); return {title, head: [h, 'Klikova', 'Udio'], num: [1, 2], rows: L.map(x => [x[0], x[1], pct(x[1], W.length)]), csv: L.map(x => [x[0], x[1]]), extra: i => bar(L[i][1], mx), empty}; };
+    if (D.wc === null) return {kpi: [['Kontakti sa sajta', '–', 'pokrenite sql/klikovi.sql u Supabase', 1]], blocks: []};
+    const pg = cnt(x => x.page, PG), kn = cnt(x => x.kind, KN);
+    return {kpi: [['Kontakti sa sajta', contact.length, 'Viber + WhatsApp + poziv + Instagram', 1], ['Viber', n('viber'), ''], ['WhatsApp', n('whatsapp'), ''], ['Pozivi', n('poziv'), 'klik na broj'], ['Kliknuli Zakažite', n('zakazi'), 'otvoren prozor za kontakt'], ['Otvoren chat', n('chat'), 'mapa ' + n('mapa') + ' · recenzija ' + n('recenzija')]],
+      blocks: [chart('Kontakti', contact, () => 1, v => String(v), true),
+        tb('Po vrsti', kn, 'Vrsta', 'Još nema klikova u ovom periodu.'),
+        tb('Sa koje stranice', pg, 'Stranica', 'Još nema klikova u ovom periodu.'),
+        tb('Odakle na stranici', cnt(x => x.src, SR), 'Mjesto', 'Još nema klikova.'),
+        tb('Jezik i uređaj', cnt(x => (x.lang === 'en' ? 'Engleski' : 'Srpski') + ' · ' + (x.dev === 'mobitel' ? 'mobitel' : 'računar')), 'Jezik · uređaj', 'Još nema klikova.')]};
+  }
+  const RF = {promet: rPromet, usluge: rUsluge, klijenti: rKlijenti, shop: rShop, sajt: rSajt};
 
   function draw() {
     if (!D) return;
@@ -153,7 +170,7 @@
       <div class="prom rpk">${cur.kpi.map(k => `<div class="pm${k[3] ? ' main' : ''}"><small>${esc(k[0])}</small><b>${esc(String(k[1]))}</b><i>${esc(k[2])}</i></div>`).join('')}</div>` +
       cur.blocks.map(b => b.html ? `<div class="rpblk"><h3>${esc(b.title)}</h3>${b.html}</div>` : `<div class="rpblk"><h3>${esc(b.title)}</h3>${!b.rows.length ? `<div class="card" style="color:var(--muted)">${esc(b.empty || 'Nema podataka za ovaj period.')}</div>` :
         `<table class="cktbl"><thead><tr>${b.head.map((h, j) => `<th class="${(b.num || []).includes(j) ? 'r' : ''}">${esc(h)}</th>`).join('')}${b.extra ? '<th class="bc"></th>' : ''}</tr></thead><tbody>${b.rows.map((r, i) => `<tr>${r.map((c, j) => `<td class="${(b.num || []).includes(j) ? 'r' : ''}">${b.raw ? c : esc(String(c))}</td>`).join('')}${b.extra ? `<td class="bc">${b.extra(i)}</td>` : ''}</tr>`).join('')}</tbody>${b.foot ? `<tfoot><tr>${b.foot.map((c, j) => `<td class="${(b.num || []).includes(j) ? 'r' : ''}">${esc(String(c))}</td>`).join('')}${b.extra ? '<td></td>' : ''}</tr></tfoot>` : ''}</table>`}</div>`).join('') +
-      `<p class="hint rpnote">Promet se računa od termina sa statusom Završen; cijena termina uključuje i dodane artikle. Shop: sve narudžbe osim otkazanih.</p>`;
+      `<p class="hint rpnote">${rep === 'sajt' ? 'Broji se klik na dugme za kontakt na sajtu (ne znači da je poruka poslana). Klikovi sa uređaja na kojem je neko prijavljen u admin se ne broje.' : 'Promet se računa od termina sa statusom Završen; cijena termina uključuje i dodane artikle. Shop: sve narudžbe osim otkazanih.'}</p>`;
   }
 
   // ---------- CSV (Excel): ; kao separator, decimalni zarez ----------
