@@ -281,6 +281,7 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
       <button data-t="check">Provjera</button>
       <button data-t="reports" class="adm">Izvještaji</button>
       <button data-t="news" class="adm">Novosti</button>
+      <button data-t="gal" class="adm">Galerija</button>
       <button data-t="products" class="adm">Proizvodi</button>
       <div class="tdd adm" id="tSet">
         <button type="button" class="tdb" aria-haspopup="true" aria-expanded="false">⚙ Podešavanja<span class="tsel"></span> <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3 4.5 3 3 3-3"/></svg></button>
@@ -516,7 +517,7 @@ $('#tabs').onclick = e => {
   dd.querySelector('.tdb').classList.toggle('on', inSet);
   dd.querySelector('.tsel').textContent = inSet ? ' · ' + b.firstChild.textContent.trim() : '';
   dd.classList.remove('open'); dd.querySelector('.tdb').setAttribute('aria-expanded', false);
-  ['orders', 'appts', 'clients', 'check', 'reports', 'news', 'loyal', 'products', 'categories', 'services', 'team', 'delivery', 'staff'].forEach(t => $('#t-' + t).classList.toggle('hide', t !== b.dataset.t));
+  ['orders', 'appts', 'clients', 'check', 'reports', 'news', 'gal', 'loyal', 'products', 'categories', 'services', 'team', 'delivery', 'staff'].forEach(t => $('#t-' + t).classList.toggle('hide', t !== b.dataset.t));
 };
 
 // ---------- narudžbe ----------
@@ -935,5 +936,6 @@ boot();
 <script src="/admin-termini.js"></script>
 <script src="/admin-izvjestaji.js"></script>
 <script src="/admin-novosti.js"></script>
+<script src="/admin-galerija.js"></script>
 </body>
 </html>

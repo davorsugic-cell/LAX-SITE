@@ -112,3 +112,30 @@ footer .dnd,.dndw .dnd{display:inline-flex;align-items:center;gap:6px;margin-top
   .mbar .a1{background:var(--gold)}.mbar .a2{background:#7360f2;flex:0 0 auto;padding:15px 18px}.mbar .a3{background:#25d366;flex:0 0 auto;padding:15px 18px}
   footer{padding-bottom:100px}
 }
+
+/* galerija radova */
+.gal{margin:46px 0 10px}
+.gal-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.gal-h h2{margin:4px 0 0}
+.btn-ig{border:1px solid var(--gold2);color:var(--gold-dk);background:#fff}
+.btn-ig svg{width:18px;height:18px}
+.btn-ig:hover{background:var(--gold);color:#fff;border-color:var(--gold)}
+.gal-g{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gal-g button{position:relative;padding:0;border:0;border-radius:16px;overflow:hidden;cursor:zoom-in;aspect-ratio:1;background:var(--bg2)}
+.gal-g img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.gal-g button:hover img{transform:scale(1.05)}
+.gal-g button.more{display:none}
+.gal.all .gal-g button.more{display:block}
+.gal-more{display:block;margin:18px auto 0;background:none;border:1px solid var(--line);border-radius:40px;padding:11px 24px;font:400 13px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--gold-dk);cursor:pointer}
+.gal.all .gal-more{display:none}
+@media (max-width:900px){.gal-g{grid-template-columns:repeat(3,1fr);gap:8px}.gal-g button{border-radius:12px}}
+@media (max-width:560px){.gal-g{grid-template-columns:repeat(2,1fr)}}
+.lb{position:fixed;inset:0;z-index:200;background:rgba(20,16,14,.94);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.lb.on{opacity:1;pointer-events:auto}
+.lb figure{max-width:min(92vw,900px);max-height:88vh;display:flex;flex-direction:column;align-items:center;gap:12px}
+.lb img{max-width:100%;max-height:78vh;border-radius:14px;object-fit:contain}
+.lb figcaption{color:#e9dfd2;font-size:15px;text-align:center}
+.lb figcaption a{color:var(--gold2);text-decoration:underline;text-underline-offset:3px}
+.lb .x,.lb .pv,.lb .nx{position:absolute;background:rgba(255,255,255,.1);border:0;color:#fff;width:48px;height:48px;border-radius:50%;font-size:26px;cursor:pointer;line-height:1}
+.lb .x{top:18px;right:18px}.lb .pv{left:14px;top:50%;margin-top:-24px}.lb .nx{right:14px;top:50%;margin-top:-24px}
+@media (max-width:560px){.lb .pv,.lb .nx{top:auto;bottom:22px;margin:0}}

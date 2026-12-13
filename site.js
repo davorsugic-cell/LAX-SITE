@@ -44,6 +44,33 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function km(n){ return Number(n).toLocaleString('bs-BA',{maximumFractionDigits:2}) + ' KM'; }
   function empty(){ box.innerHTML = '<p class="muted">Za cijene i slobodne termine pozovite nas ili pišite na Viber / WhatsApp.</p>'; }
+
+  // ---- Galerija radova (dodaje se u adminu → Galerija) ----
+  var gs = document.querySelector('[data-gal]');
+  if (gs && C.SUPABASE_URL && !/OVDJE|VAS-PROJEKAT/.test(C.SUPABASE_URL + C.SUPABASE_ANON_KEY)) fetch(C.SUPABASE_URL + '/rest/v1/lax_gallery?select=image_url,link_url,caption&active=eq.true&category=eq.' + encodeURIComponent(gs.dataset.gal) + '&order=sort.asc,created_at.desc',
+    {headers: {apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + C.SUPABASE_ANON_KEY}}).then(function(r){ return r.ok ? r.json() : []; }).then(function(L){
+    L = (L || []).filter(function(g){ return g.image_url; });
+    if (!L.length) return;
+    var N = 8, grid = gs.querySelector('.gal-g');
+    grid.innerHTML = L.map(function(g, i){
+      return '<button type="button" data-i="' + i + '"' + (i >= N ? ' class="more"' : '') + ' aria-label="Rad ' + (i + 1) + '"><img loading="lazy" src="' + esc(g.image_url) + '" alt="' + esc(g.caption || 'Rad iz LAX Studija') + '"></button>';
+    }).join('');
+    if (L.length > N){ var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'gal-more'; mb.textContent = window.LAX_EN ? 'Show more' : 'Prikaži još (' + (L.length - N) + ')'; mb.onclick = function(){ gs.classList.add('all'); }; grid.after(mb); }
+    gs.hidden = false;
+    var lb = document.createElement('div'); lb.className = 'lb'; lb.innerHTML = '<button class="x" aria-label="Zatvori">×</button><button class="pv" aria-label="Prethodna">‹</button><figure><img alt=""><figcaption></figcaption></figure><button class="nx" aria-label="Sljedeća">›</button>';
+    document.body.appendChild(lb);
+    var cur = 0, im = lb.querySelector('img'), fc = lb.querySelector('figcaption');
+    function show(i){ cur = (i + L.length) % L.length; var g = L[cur]; im.src = g.image_url; im.alt = g.caption || '';
+      fc.innerHTML = esc(g.caption || '') + (g.link_url ? (g.caption ? ' · ' : '') + '<a href="' + esc(g.link_url) + '" target="_blank" rel="noopener">' + (window.LAX_EN ? 'View on Instagram' : 'Pogledaj na Instagramu') + '</a>' : '');
+      lb.querySelector('.pv').style.display = lb.querySelector('.nx').style.display = L.length > 1 ? '' : 'none'; }
+    function close(){ lb.classList.remove('on'); document.body.style.overflow = ''; }
+    grid.addEventListener('click', function(e){ var b = e.target.closest('button[data-i]'); if (!b) return; show(+b.dataset.i); lb.classList.add('on'); document.body.style.overflow = 'hidden'; });
+    lb.querySelector('.x').onclick = close; lb.querySelector('.pv').onclick = function(){ show(cur - 1); }; lb.querySelector('.nx').onclick = function(){ show(cur + 1); };
+    lb.addEventListener('click', function(e){ if (e.target === lb) close(); });
+    document.addEventListener('keydown', function(e){ if (!lb.classList.contains('on')) return; if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft') show(cur - 1); if (e.key === 'ArrowRight') show(cur + 1); });
+    var sx = null; lb.addEventListener('touchstart', function(e){ sx = e.touches[0].clientX; }, {passive: true});
+    lb.addEventListener('touchend', function(e){ if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1)); sx = null; });
+  }).catch(function(){});
   if (!window.laxData || !C.SUPABASE_URL || /OVDJE|VAS-PROJEKAT/.test(C.SUPABASE_URL + C.SUPABASE_ANON_KEY)) return empty();
   laxData().then(function(D){
     var list = (D.services || []).filter(function(x){ return x.category === cat; }), show = D.settings.services_show_prices !== false;
