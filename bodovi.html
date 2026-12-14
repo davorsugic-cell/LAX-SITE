@@ -55,7 +55,8 @@ footer .dnd,.dndw .dnd{display:inline-flex;align-items:center;gap:6px;margin-top
       <p style="font-family:var(--serif);font-size:30px;color:var(--ink);margin-bottom:10px">Moji bodovi</p>
       Svoje bodove vidite preko ličnog linka koji vam salon pošalje na Viber ili WhatsApp.<br>Kad ga jednom otvorite na ovom telefonu, sljedeći put je dovoljno kliknuti „Provjerite svoje bodove“ na sajtu.<br><br>
       Nemate link? Zatražite ga:<br>
-      <a class="btn" href="${askV}">Viber</a> <a class="btn" href="${ask}" target="_blank" rel="noopener" style="background:#2b2420">WhatsApp</a></div>`;
+      <a class="btn" href="${askV}">Viber</a> <a class="btn" href="${ask}" target="_blank" rel="noopener" style="background:#2b2420">WhatsApp</a>
+      <br><br>Niste još u programu vjernosti? <a href="/prijava" style="color:var(--gold);text-decoration:underline;text-underline-offset:3px">Prijavite se ovdje</a></div>`;
   if (!tok) return none();
   const bad = () => el.innerHTML = 'Ovaj link nije ispravan ili je zamijenjen novim.<br>Javi nam se na Viber i poslaćemo ti tvoj link.<br><a class="btn" href="#" data-book>Kontaktirajte nas</a>';
   if (tok.length < 10) return bad();

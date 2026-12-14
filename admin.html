@@ -194,6 +194,13 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
 .s-ok{background:var(--green)!important;border-color:var(--green)!important;color:#fff}
 .stb{font-size:11px;letter-spacing:.06em;border-radius:20px;padding:3px 10px;background:#f5e9d4;color:#8a6630}.stb.zavrsen{background:#e0efe3;color:var(--green)}.stb.nije_dosla,.stb.otkazan{background:#f3dddc;color:var(--red)}.stb:empty{display:none}
 .mact{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.xbox{border:1px solid var(--line);border-radius:18px;background:#fff;padding:14px 16px;margin-bottom:14px}
+.xbox h3{margin:0 0 8px;font-size:15px;font-weight:500;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+.xbox h3 small{font-weight:300;color:var(--muted)}
+.xr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line)}.xr:first-of-type{border-top:0}
+.xr b{font-weight:500}.xr .m{color:var(--muted);font-size:13px}.xr .sp{flex:1}.xr .btn{padding:7px 12px;font-size:12px}
+.xr.today{background:rgba(201,164,103,.12);border-radius:10px;padding-left:8px;padding-right:8px}
+.xbox.web{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(201,164,103,.15)}
 .clh,.clrow{display:grid;grid-template-columns:2fr 1.4fr 110px 140px 90px;gap:10px;align-items:center}
 .clh{padding:0 16px 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}.clrow{padding:12px 16px;cursor:pointer;margin-bottom:8px}
 .balbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:18px 0 12px}.balbox small{display:block;color:var(--muted);font-size:11px;letter-spacing:.14em;text-transform:uppercase}.balbox b{font-family:var(--serif);font-size:30px;font-weight:500;color:#b4506b}
@@ -277,7 +284,7 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
     <nav class="tabs" id="tabs">
       <button data-t="appts" class="on">Termini</button>
       <button data-t="orders">Narudžbe<span class="badge hide" id="newN"></span></button>
-      <button data-t="clients">Klijenti</button>
+      <button data-t="clients">Klijenti<span class="badge hide" id="webN"></span></button>
       <button data-t="check">Provjera</button>
       <button data-t="reports" class="adm">Izvještaji</button>
       <button data-t="news" class="adm">Novosti</button>
@@ -315,6 +322,7 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
 
     <section id="t-clients" class="hide">
       <div class="bar"><h2>Klijenti</h2><button class="btn btn-gold" id="clNew">+ Novi klijent</button></div>
+      <div id="clWeb"></div><div id="clBday"></div>
       <input id="clQ" placeholder="Traži po imenu ili broju telefona…" style="margin-bottom:14px;max-width:420px">
       <div id="clList"></div>
     </section>

@@ -79,7 +79,7 @@
     ]);
     if (r[0].error) { $('#apGrid').innerHTML = '<div class="card">Plan termina još nije podešen: pokreni <b>sql/termini.sql</b> u Supabase. (' + esc(r[0].error.message) + ')</div>'; return; }
     staff = r[0].data || []; services = r[1].data || []; clients = r[2].data || []; rewards = r[3].data || [];
-    drawClientDL(); drawClients();
+    drawClientDL(); drawClients(); drawBday(); loadWeb();
     // artikli iz web shopa koji se mogu prodati uz termin
     const pr = await sb.from('lax_products').select('id,name,active,lax_variants(id,price,length_cm,color,label,active)').eq('active', true).order('sort');
     shopItems = [];
@@ -88,7 +88,59 @@
       shopItems.push({id: v.id, name: p.name + (det ? ' · ' + det : ''), price: +v.price || 0});
     }));
   }
-  async function reloadClients() { const r = await sb.from('lax_client_balance').select('*').order('name'); if (!r.error) { clients = r.data; drawClientDL(); drawClients(); } }
+  // isti broj telefona ne može imati dva klijenta (066 864 406 = +387 66 864 406)
+  const phoneKey = p => (String(p || '').replace(/\D/g, '').replace(/^(00387|387|0)/, '')) || null;
+  const dupPhone = (p, exceptId) => { const k = phoneKey(p); return k && k.length >= 6 ? clients.find(c => c.id !== exceptId && phoneKey(c.phone) === k) : null; };
+  function phoneWarn(inp, exceptId) {
+    let w = inp.parentNode.querySelector('.phw');
+    if (!w) { w = document.createElement('div'); w.className = 'phw'; w.style.cssText = 'color:#b4384b;font-size:12.5px;margin-top:5px'; inp.after(w); }
+    const d = dupPhone(inp.value, typeof exceptId === 'function' ? exceptId() : exceptId);
+    w.textContent = d ? '⚠ Ovaj broj već ima klijent: ' + d.name : '';
+    return d;
+  }
+  async function reloadClients() { const r = await sb.from('lax_client_balance').select('*').order('name'); if (!r.error) { clients = r.data; drawClientDL(); drawClients(); drawBday(); loadWeb(); } }
+
+  // ---- nove prijave sa sajta (lax.ba/prijava) ----
+  let webL = [];
+  async function loadWeb() {
+    const r = await sb.from('lax_clients').select('id,name,phone,birthday,web_name,web_signup_at').eq('web_seen', false).order('web_signup_at', {ascending: false});
+    webL = r.error ? [] : r.data; drawWeb();
+  }
+  function drawWeb() {
+    const n = webL.length, bd = $('#webN'); if (bd) { bd.textContent = n; bd.classList.toggle('hide', !n); }
+    if (!$('#clWeb')) return;
+    $('#clWeb').innerHTML = n ? `<div class="xbox web"><h3>✨ Nove prijave sa sajta <small>(${n}) · lax.ba/prijava</small></h3>` + webL.map(w => {
+      const c = clients.find(x => x.id === w.id) || w;
+      return `<div class="xr"><b>${esc(c.name)}</b>${w.web_name && w.web_name !== c.name ? `<span class="m">(na sajtu: ${esc(w.web_name)})</span>` : ''}
+        <span class="m">${esc(c.phone || '')}${c.birthday ? ' · 🎂 ' + dmy(c.birthday) : ''} · ${dmy(w.web_signup_at)}</span><span class="sp"></span>
+        <button class="btn btn-gold" data-wsend="${w.id}">Pošalji link</button><button class="btn" data-wopen="${w.id}">Otvori</button><button class="btn" data-wok="${w.id}" title="Ukloni sa liste">✓ Riješeno</button></div>`;
+    }).join('') + `<p class="hint" style="margin:8px 0 0">Ako broj već postoji, prijava se spoji sa postojećim klijentom (dopuni se datum rođenja i saglasnost).</p></div>` : '';
+  }
+  async function webDone(id) { await sb.from('lax_clients').update({web_seen: true}).eq('id', id); webL = webL.filter(w => w.id !== id); drawWeb(); }
+  $('#clWeb').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const id = b.dataset.wsend || b.dataset.wopen || b.dataset.wok, c = clients.find(x => x.id === id);
+    if (b.dataset.wsend) { if (c) offerSend('Pošalji link dobrodošlice', c, welcomeMsg(c)); webDone(id); }
+    else if (b.dataset.wopen) { if (c) openCl(c); }
+    else webDone(id);
+  });
+
+  // ---- rođendani ovog mjeseca ----
+  function drawBday() {
+    if (!$('#clBday')) return;
+    const now = new Date(), m = now.getMonth(), d0 = now.getDate();
+    const L = clients.filter(c => c.birthday && new Date(c.birthday + 'T12:00').getMonth() === m)
+      .map(c => ({c, d: new Date(c.birthday + 'T12:00').getDate()})).sort((a, b) => a.d - b.d);
+    const MJ = ['januaru', 'februaru', 'martu', 'aprilu', 'maju', 'junu', 'julu', 'augustu', 'septembru', 'oktobru', 'novembru', 'decembru'];
+    $('#clBday').innerHTML = L.length ? `<div class="xbox"><h3>🎂 Rođendani u ${MJ[m]} <small>(${L.length})</small></h3>` + L.map(({c, d}) =>
+      `<div class="xr ${d === d0 ? 'today' : ''}"><b>${d}.${m + 1}.</b><span>${esc(c.name)}</span>${d === d0 ? '<span class="m">· danas!</span>' : d < d0 ? '<span class="m">· prošao</span>' : ''}<span class="sp"></span>
+        ${c.phone ? `<button class="btn" data-bday="${c.id}">Čestitaj</button>` : ''}<button class="btn" data-bopen="${c.id}">Otvori</button></div>`).join('') + '</div>' : '';
+  }
+  $('#clBday').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const c = clients.find(x => x.id === (b.dataset.bday || b.dataset.bopen)); if (!c) return;
+    if (b.dataset.bday) offerSend('Rođendanska čestitka', c, `Sretan rođendan, ${first(c.name)}! 🎂💛 Želimo ti puno ljepote i osmijeha. Tvoj LAX Studio`);
+    else openCl(c);
+  });
 
   // =========================================================
   // PLAN TERMINA
@@ -321,6 +373,13 @@
       let c = findClient($('#apmClient').value);
       const nm = $('#apmClient').value.trim();
       if (!c && nm) {
+        const ph = $('#apmPhone').value.trim(), dup = dupPhone(ph);
+        if (dup) {
+          if (!confirm(`Broj ${ph} već pripada klijentu „${dup.name}”.\n\nZakazati termin njoj?`)) throw new Error('Isti broj telefona već ima klijent ' + dup.name);
+          c = dup; $('#apmClient').value = dup.name;
+        }
+      }
+      if (!c && nm) {
         const ph = $('#apmPhone').value.trim();
         const r = await sb.from('lax_clients').insert({name: nm.split(' · ')[0], phone: ph || null, consent: $('#apmConsent').checked}).select().single();
         if (r.error) throw r.error;
@@ -393,7 +452,7 @@
   async function openCl(c) {
     cc = c ? {...c} : {id: null, name: '', phone: '', birthday: null, consent: false, note: ''};
     $('#clmT').innerHTML = c ? esc(c.name) + sem(c) : 'Novi klijent';
-    $('#clmName').value = cc.name; $('#clmPhone').value = cc.phone || ''; $('#clmBday').value = cc.birthday || '';
+    $('#clmName').value = cc.name; $('#clmPhone').value = cc.phone || ''; $('#clmBday').value = cc.birthday || ''; phoneWarn($('#clmPhone'), cc.id);
     $('#clmConsent').checked = !!cc.consent; $('#clmNote').value = cc.note || '';
     $('#clmPts').classList.toggle('hide', !c); $('#clmDel').classList.toggle('hide', !c || !WHO.admin);
     $('#clm').classList.remove('hide');
@@ -414,9 +473,13 @@
   const closeCl = () => $('#clm').classList.add('hide');
   $('#clmX').onclick = closeCl;
   $('#clm').addEventListener('click', e => { if (e.target.id === 'clm') closeCl(); });
+  $('#clmPhone').addEventListener('input', () => phoneWarn($('#clmPhone'), () => cc && cc.id));
+  $('#apmPhone').addEventListener('input', () => phoneWarn($('#apmPhone')));
   $('#clmSave').onclick = async () => {
     const row = {name: $('#clmName').value.trim(), phone: $('#clmPhone').value.trim() || null, birthday: $('#clmBday').value || null, consent: $('#clmConsent').checked, note: $('#clmNote').value.trim() || null};
     if (!row.name) return toast('Upiši ime');
+    const dup = dupPhone(row.phone, cc.id);
+    if (dup) { if (confirm(`Broj ${row.phone} već ima klijent „${dup.name}”. Isti broj ne može imati dva klijenta.\n\nOtvoriti njenu karticu?`)) openCl(dup); return; }
     const r = cc.id ? await sb.from('lax_clients').update(row).eq('id', cc.id).select().single() : await sb.from('lax_clients').insert(row).select().single();
     if (r.error) return toast('Greška: ' + r.error.message);
     toast(cc.id ? 'Klijent sačuvan' : 'Klijent dodan (+ bodovi dobrodošlice)');
