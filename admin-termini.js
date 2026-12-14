@@ -561,7 +561,8 @@
         <span class="lk">✓ Ima prijavu: <b>${esc(s.email || '')}</b></span>
         <select class="role ${s.role === 'admin' ? 'adm' : ''}" data-role="${i}" title="Uloga"><option value="radnik">👤 Radnik/ca</option><option value="admin" ${s.role === 'admin' ? 'selected' : ''}>⭐ Admin</option></select>
         ${s._np != null ? `<input class="pin" data-s="${i}" data-k="np" value="${esc(s._np)}" inputmode="numeric" maxlength="4" placeholder="PIN"><button class="btn" data-npg="${i}" title="Nasumičan PIN">↻</button><button class="btn btn-gold" data-nps="${i}">Sačuvaj PIN</button><button class="btn" data-npx="${i}">Odustani</button>`
-          : `<button class="btn" data-np="${i}">🔑 Nova šifra</button><button class="btn btn-red" data-rm="${i}">Ukloni prijavu</button>`}</div>` : `<div class="slog">
+          : s._ne != null ? `<input data-s="${i}" data-k="ne" value="${esc(s._ne)}" placeholder="nova prijava (npr. ana)" autocomplete="off" style="max-width:220px"><button class="btn btn-gold" data-nes="${i}">Sačuvaj prijavu</button><button class="btn" data-nex="${i}">Odustani</button>`
+          : `<button class="btn" data-np="${i}">🔑 Nova šifra</button><button class="btn" data-ne="${i}">✏ Promijeni prijavu</button><button class="btn btn-red" data-rm="${i}">Ukloni prijavu</button>`}</div>` : `<div class="slog">
         <span class="lk">Nema prijavu.</span>
         <select class="role" data-s="${i}" data-k="role" title="Uloga"><option value="radnik">👤 Radnik/ca</option><option value="admin" ${(s._role ?? s.role) === 'admin' ? 'selected' : ''}>⭐ Admin</option></select>
         <input data-s="${i}" data-k="em" placeholder="email" value="${esc(s._em ?? sugEmail(s))}" autocomplete="off">
@@ -630,6 +631,18 @@
       }
       const done = {em, pw, msg: loginMsg(s, em, pw)};
       await reloadBase(); const n = staff.find(x => x.id === s.id); if (n) n._done = done; drawStaffAdmin(); toast('Šifra otvorena'); return;
+    }
+    if (t.closest('[data-ne]')) { const s = staff[i('data-ne')]; s._ne = (s.email || '').replace('@lax.ba', ''); drawStaffAdmin(); const f = document.querySelector('#stList [data-k="ne"]'); if (f) { f.focus(); f.select(); } return; }
+    if (t.closest('[data-nex]')) { staff[i('data-nex')]._ne = null; drawStaffAdmin(); return; }
+    if (t.closest('[data-nes]')) {
+      const s = staff[i('data-nes')]; let em = String(s._ne || '').trim().toLowerCase();
+      if (!em) return toast('Upiši novu prijavu');
+      if (!em.includes('@')) em = em.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'dj').replace(/[^a-z0-9.]+/g, '.').replace(/^\.|\.$/g, '') + '@lax.ba';
+      if (em === (s.email || '').toLowerCase()) { s._ne = null; return drawStaffAdmin(); }
+      if (!await askConfirm('Promijeniti prijavu?', `${s.name} će se od sada prijavljivati sa: ${em.endsWith('@lax.ba') ? em.replace('@lax.ba', '') : em}. PIN ostaje isti.`, 'Promijeni', false)) return;
+      t.disabled = true; const r = await sb.rpc('lax_staff_email', {p_staff: s.id, p_email: em}); t.disabled = false;
+      if (r.error) return toast('Greška: ' + r.error.message + (/function|schema/i.test(r.error.message) ? ' — pokreni sql/prijava_email.sql' : ''));
+      s._ne = null; await reloadBase(); drawStaffAdmin(); toast('Prijava promijenjena: ' + em.replace('@lax.ba', '')); return;
     }
     if (t.closest('[data-np]')) { const s = staff[i('data-np')]; s._np = genPw(); drawStaffAdmin(); const f = document.querySelector('#stList input.pin'); if (f) { f.focus(); f.select(); } return; }
     if (t.closest('[data-npg]')) { staff[i('data-npg')]._np = genPw(); drawStaffAdmin(); return; }
