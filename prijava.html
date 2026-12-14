@@ -70,6 +70,9 @@ footer .dnd,.dndw .dnd{display:inline-flex;align-items:center;gap:6px;margin-top
     <label for="fb">Datum rođenja (nije obavezno)</label>
     <input type="date" id="fb" max="">
     <small>Za rođendanske pogodnosti.</small>
+    <div id="frw" hidden><label for="fr">Ko vas je preporučio? (nije obavezno)</label>
+    <input type="text" id="fr" maxlength="80" placeholder="Ime prijateljice koja je već naša klijentica">
+    <small>Kad dođete na prvi tretman, obje dobijate bonus bodove.</small></div>
     <input class="hp" type="text" id="fw" tabindex="-1" autocomplete="off" aria-hidden="true">
     <label class="ck"><input type="checkbox" id="fc"> <span>Saglasna sam da LAX Studio čuva moje ime, broj telefona i datum rođenja radi programa vjernosti i da me kontaktira putem Vibera ili WhatsAppa. Saglasnost mogu povući u bilo kom trenutku.</span></label>
     <div class="err" id="fe" role="alert"></div>
@@ -91,9 +94,11 @@ footer .dnd,.dndw .dnd{display:inline-flex;align-items:center;gap:6px;margin-top
     if (!$('fc').checked) return err('Potrebna je saglasnost.');
     err(''); $('fs').disabled = true; $('fs').textContent = T('Šaljem…');
     try {
-      const r = await fetch(C.SUPABASE_URL + '/rest/v1/rpc/lax_signup', {method: 'POST',
-        headers: {'Content-Type': 'application/json', apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + C.SUPABASE_ANON_KEY},
-        body: JSON.stringify({p_name: name, p_phone: phone, p_birthday: bday, p_consent: true})});
+      const send = body => fetch(C.SUPABASE_URL + '/rest/v1/rpc/lax_signup', {method: 'POST',
+        headers: {'Content-Type': 'application/json', apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + C.SUPABASE_ANON_KEY}, body: JSON.stringify(body)});
+      const body = {p_name: name, p_phone: phone, p_birthday: bday, p_consent: true}, ref = $('frw').hidden ? '' : $('fr').value.trim();
+      let r = await send(ref ? {...body, p_ref: ref} : body);
+      if (!r.ok && ref && r.status === 404) r = await send(body);   // baza još bez polja za preporuku
       if (!r.ok) { let m = 'Prijava nije uspjela. Pokušajte ponovo ili nam se javite na Viber.'; try { const j = await r.json(); if (j && j.message && j.code === 'P0001') m = j.message; } catch (x) {} throw new Error(m); }
       $('pc').innerHTML = '<div class="done"><div class="big">💛</div><h1>' + T('Hvala, prijava je primljena!') + '</h1><p class="lead">' +
         T('Uskoro vam šaljemo lični link za bodove na Viber ili WhatsApp.') + '</p><a class="btn" href="/">' + T('Nazad na sajt') + '</a></div>';

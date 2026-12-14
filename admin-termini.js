@@ -80,6 +80,11 @@
     if (r[0].error) { $('#apGrid').innerHTML = '<div class="card">Plan termina još nije podešen: pokreni <b>sql/termini.sql</b> u Supabase. (' + esc(r[0].error.message) + ')</div>'; return; }
     staff = r[0].data || []; services = r[1].data || []; clients = r[2].data || []; rewards = r[3].data || [];
     drawClientDL(); drawClients(); drawBday(); loadWeb();
+    // "Preporučila" se prikazuje tek kad je u adminu uključen bonus za preporuku (sql/preporuka.sql + bodovi > 0)
+    sb.from('lax_loyalty').select('referral_points').maybeSingle().then(({data, error}) => {
+      const on = !error && data && +data.referral_points > 0;
+      document.querySelectorAll('.ref-only').forEach(el => el.classList.toggle('hide', !on));
+    });
     // artikli iz web shopa koji se mogu prodati uz termin
     const pr = await sb.from('lax_products').select('id,name,active,lax_variants(id,price,length_cm,color,label,active)').eq('active', true).order('sort');
     shopItems = [];
@@ -98,12 +103,20 @@
     w.textContent = d ? '⚠ Ovaj broj već ima klijent: ' + d.name : '';
     return d;
   }
+  // "Preporučila": ime sa liste → id klijentice
+  function refId(inp, selfId) {
+    const v = (inp.value || '').trim(); if (!v) return null;
+    const c = findClient(v); if (!c) throw new Error('„Preporučila”: izaberi klijenticu sa liste (ili ostavi prazno)');
+    if (c.id === selfId) throw new Error('Klijentica ne može preporučiti samu sebe');
+    return c.id;
+  }
   async function reloadClients() { const r = await sb.from('lax_client_balance').select('*').order('name'); if (!r.error) { clients = r.data; drawClientDL(); drawClients(); drawBday(); loadWeb(); } }
 
   // ---- nove prijave sa sajta (lax.ba/prijava) ----
   let webL = [];
   async function loadWeb() {
-    const r = await sb.from('lax_clients').select('id,name,phone,birthday,web_name,web_signup_at').eq('web_seen', false).order('web_signup_at', {ascending: false});
+    let r = await sb.from('lax_clients').select('id,name,phone,birthday,web_name,web_signup_at,web_ref').eq('web_seen', false).order('web_signup_at', {ascending: false});
+    if (r.error) r = await sb.from('lax_clients').select('id,name,phone,birthday,web_name,web_signup_at').eq('web_seen', false).order('web_signup_at', {ascending: false});
     webL = r.error ? [] : r.data; drawWeb();
   }
   function drawWeb() {
@@ -112,7 +125,7 @@
     $('#clWeb').innerHTML = n ? `<div class="xbox web"><h3>✨ Nove prijave sa sajta <small>(${n}) · lax.ba/prijava</small></h3>` + webL.map(w => {
       const c = clients.find(x => x.id === w.id) || w;
       return `<div class="xr"><b>${esc(c.name)}</b>${w.web_name && w.web_name !== c.name ? `<span class="m">(na sajtu: ${esc(w.web_name)})</span>` : ''}
-        <span class="m">${esc(c.phone || '')}${c.birthday ? ' · 🎂 ' + dmy(c.birthday) : ''} · ${dmy(w.web_signup_at)}</span><span class="sp"></span>
+        <span class="m">${esc(c.phone || '')}${c.birthday ? ' · 🎂 ' + dmy(c.birthday) : ''} · ${dmy(w.web_signup_at)}${w.web_ref ? ' · 💬 preporučila: ' + esc(w.web_ref) : ''}</span><span class="sp"></span>
         <button class="btn btn-gold" data-wsend="${w.id}">Pošalji link</button><button class="btn" data-wopen="${w.id}">Otvori</button><button class="btn" data-wok="${w.id}" title="Ukloni sa liste">✓ Riješeno</button></div>`;
     }).join('') + `<p class="hint" style="margin:8px 0 0">Ako broj već postoji, prijava se spoji sa postojećim klijentom (dopuni se datum rođenja i saglasnost).</p></div>` : '';
   }
@@ -381,7 +394,8 @@
       }
       if (!c && nm) {
         const ph = $('#apmPhone').value.trim();
-        const r = await sb.from('lax_clients').insert({name: nm.split(' · ')[0], phone: ph || null, consent: $('#apmConsent').checked}).select().single();
+        const ref = refId($('#apmRef'));
+        const r = await sb.from('lax_clients').insert({name: nm.split(' · ')[0], phone: ph || null, consent: $('#apmConsent').checked, ...(ref ? {referred_by: ref} : {})}).select().single();
         if (r.error) throw r.error;
         await reloadClients(); c = clients.find(x => x.id === r.data.id); pendingWelcome = c && c.id;
       }
@@ -454,6 +468,15 @@
     $('#clmT').innerHTML = c ? esc(c.name) + sem(c) : 'Novi klijent';
     $('#clmName').value = cc.name; $('#clmPhone').value = cc.phone || ''; $('#clmBday').value = cc.birthday || ''; phoneWarn($('#clmPhone'), cc.id);
     $('#clmConsent').checked = !!cc.consent; $('#clmNote').value = cc.note || '';
+    $('#clmRef').value = ''; $('#clmRefH').textContent = ''; cc._ref = null;
+    if (cc.id) sb.from('lax_clients').select('referred_by,web_ref').eq('id', cc.id).maybeSingle().then(({data}) => {
+      if (!data || !cc || cc.id !== c.id) return;
+      cc._ref = data.referred_by || null;
+      const rc = data.referred_by && clients.find(x => x.id === data.referred_by);
+      if (rc) $('#clmRef').value = rc.name + (rc.phone ? ' · ' + rc.phone : '');
+      if (!rc && data.web_ref) $('#clmRefH').textContent = 'Na prijavi upisala: „' + data.web_ref + '” — izaberi tu klijenticu sa liste.';
+      sb.from('lax_points').select('id').eq('client_id', cc.id).like('reason', 'Preporuka:%').limit(1).then(r2 => { if (r2.data && r2.data.length && cc.id === c.id) $('#clmRefH').textContent = '✓ Bonus za preporuku je dodijeljen.'; });
+    });
     $('#clmPts').classList.toggle('hide', !c); $('#clmDel').classList.toggle('hide', !c || !WHO.admin);
     $('#clm').classList.remove('hide');
     if (c) drawClPts();
@@ -478,6 +501,7 @@
   $('#clmSave').onclick = async () => {
     const row = {name: $('#clmName').value.trim(), phone: $('#clmPhone').value.trim() || null, birthday: $('#clmBday').value || null, consent: $('#clmConsent').checked, note: $('#clmNote').value.trim() || null};
     if (!row.name) return toast('Upiši ime');
+    if (!$('#clmRef').closest('.ref-only').classList.contains('hide')) try { const ref = refId($('#clmRef'), cc.id); if (ref || cc._ref) row.referred_by = ref; } catch (er) { return toast(er.message); }
     const dup = dupPhone(row.phone, cc.id);
     if (dup) { if (confirm(`Broj ${row.phone} već ima klijent „${dup.name}”. Isti broj ne može imati dva klijenta.\n\nOtvoriti njenu karticu?`)) openCl(dup); return; }
     const r = cc.id ? await sb.from('lax_clients').update(row).eq('id', cc.id).select().single() : await sb.from('lax_clients').insert(row).select().single();

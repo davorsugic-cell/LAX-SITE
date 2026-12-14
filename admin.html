@@ -401,7 +401,8 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
   <div class="mdh"><h3 id="apmT">Termin</h3><span class="stb" id="apmSt"></span><button class="x" id="apmX">×</button></div>
   <div class="f"><label class="l">Klijent</label><div class="acw"><input id="apmClient" placeholder="Ime ili broj telefona" autocomplete="off"><div class="sug hide" id="apmSug"></div></div><div class="pt" id="apmPts"></div></div>
   <div class="f hide" id="apmNewC"><div class="row2"><div><label class="l">Telefon novog klijenta</label><input id="apmPhone" placeholder="065 …"></div>
-    <label class="ck" style="margin-top:22px"><input type="checkbox" id="apmConsent"> Saglasnost za program vjernosti</label></div></div>
+    <label class="ck" style="margin-top:22px"><input type="checkbox" id="apmConsent"> Saglasnost za program vjernosti</label></div>
+    <div class="ref-only hide" style="margin-top:10px"><label class="l">Preporučila (neobavezno)</label><input id="apmRef" list="clDL" placeholder="Ime klijentice koja ju je preporučila" autocomplete="off"></div></div>
   <div class="f"><label class="l">Usluga</label><select id="apmSvc"></select></div>
   <div class="row2"><div class="f"><label class="l">Radnik/ca</label><select id="apmStaff"></select></div><div class="f"><label class="l">Datum</label><input type="date" id="apmDate"></div></div>
   <div class="row3"><div class="f"><label class="l">Početak</label><input type="time" id="apmTime" step="900"></div><div class="f"><label class="l">Trajanje (min)</label><input type="number" id="apmMin" step="5"></div><div class="f"><label class="l">Cijena KM</label><input type="number" id="apmPrice" step="0.5"></div></div>
@@ -422,6 +423,7 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
   <div class="mdh"><h3 id="clmT">Klijent</h3><button class="x" id="clmX">×</button></div>
   <div class="row2"><div class="f"><label class="l">Ime i prezime</label><input id="clmName"></div><div class="f"><label class="l">Telefon</label><input id="clmPhone" placeholder="065 …"></div></div>
   <div class="row2"><div class="f"><label class="l">Datum rođenja (neobavezno)</label><input type="date" id="clmBday"></div><label class="ck" style="margin-top:22px"><input type="checkbox" id="clmConsent"> Saglasnost za program vjernosti</label></div>
+  <div class="f ref-only hide"><label class="l">Preporučila (neobavezno)</label><input id="clmRef" list="clDL" placeholder="Ime klijentice koja ju je preporučila" autocomplete="off"><small id="clmRefH" style="color:var(--muted);font-size:12.5px"></small></div>
   <div class="f"><label class="l">Napomena</label><input id="clmNote"></div>
   <div class="mact"><button class="btn btn-red hide" id="clmDel">Obriši</button><span style="flex:1"></span><button class="btn btn-gold" id="clmSave">Sačuvaj</button></div>
   <div class="hide" id="clmPts">
