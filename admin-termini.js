@@ -298,12 +298,22 @@
       $('#apmPts').innerHTML = sem(c) + ` ♥ ${c.points} bodova` + (can ? ` — može iskoristiti: ${esc(can.name)}` : '');
     } else $('#apmPts').textContent = v ? 'Novi klijent — upiši telefon ispod.' : '';
   }
-  const reminderMsg = (a, c) => `Ćao ${first(c.name)}! Podsjećamo te na termin u LAX Studiju ${DN[a.s.getDay()].toLowerCase()} ${ddmm(a.s)} u ${hm(a.s)} (${a.service_name}). Vidimo se! 💛` +
-    (c.token ? `\n\nTvoji bodovi (${c.points}): ${cardUrl(c)}` : '');
+  // jedan podsjetnik za sve termine klijentice tog dana (i kod različitih radnica)
+  const reminderMsg = (a, c) => {
+    const L = (Array.isArray(a) ? a : [a]).slice().sort((x, y) => x.s - y.s), f = L[0];
+    const day = `${DN[f.s.getDay()].toLowerCase()} ${ddmm(f.s)}`;
+    const body = L.length === 1 ? `Podsjećamo te na termin u LAX Studiju ${day} u ${hm(f.s)} (${f.service_name}).`
+      : `Podsjećamo te na termine u LAX Studiju ${day}:\n` + L.map(x => `• ${hm(x.s)} ${x.service_name}`).join('\n');
+    return `Ćao ${first(c.name)}! ${body}${L.length > 1 ? '\n' : ' '}Vidimo se! 💛` + (c.token ? `\n\nTvoji bodovi (${c.points}): ${cardUrl(c)}` : '');
+  };
+  // svi zakazani termini iste klijentice istog dana
+  const staffNm = id => (staff.find(x => x.id === id) || {}).name || '';
+  const sameDay = (a, pool) => !a.client_id ? [a] : pool.filter(x => x.client_id === a.client_id && x.status === 'zakazan' && dkey(x.s) === dkey(a.s));
   function remindLink() {
     const c = clients.find(x => x.id === cur.client_id), b = $('#apmRemind');
     if (!cur.id || !c || !c.phone || cur.status !== 'zakazan') return b.classList.add('hide');
-    const msg = reminderMsg(cur, c);
+    const day = sameDay(cur, appts.filter(x => x.id !== cur.id).concat([cur]));
+    const msg = reminderMsg(day, c);
     const L = sendLinks(c.phone, msg);
     $('#apmRV').href = L.v; $('#apmRW').href = L.w; $('#apmRS').href = L.s;
     b.classList.remove('hide');
@@ -373,14 +383,15 @@
       else if (!changed) msg = 'Promijeni cijenu (dodaj iznos za ono što je dodano).';
       else if (!note) msg = 'U napomenu upiši šta je dodano.';
     }
-    $('#apmXHint').textContent = msg; $('#apmSave').disabled = !!msg;
+    $('#apmXHint').textContent = msg; $('#apmSave').disabled = $('#apmNext').disabled = !!msg;
     $('#apmStatus').querySelectorAll('[data-st="zavrsen"]').forEach(b => b.disabled = !!msg);
   }
   $('#apmPrice').addEventListener('input', checkX); $('#apmNote').addEventListener('input', checkX);
   function formStart() { const [y, mo, d] = $('#apmDate').value.split('-').map(Number), [h, mi] = $('#apmTime').value.split(':').map(Number); return new Date(y, mo - 1, d, h, mi); }
 
   $('#apmSave').onclick = () => saveAp();
-  async function saveAp(startOverride) {
+  $('#apmNext').onclick = () => saveAp(null, true);
+  async function saveAp(startOverride, next) {
     const btn = $('#apmSave'); btn.disabled = true;
     try {
       let c = findClient($('#apmClient').value);
@@ -405,6 +416,10 @@
       if (start.getHours() < hh[0] || endT.getHours() * 60 + endT.getMinutes() > hh[1] * 60 || dkey(endT) !== dkey(start))
         throw new Error(`Termin mora biti u radnom vremenu (${pad(hh[0])}:00 – ${pad(hh[1])}:00)`);
       if (!svc && !cur.service_name) throw new Error('Izaberi uslugu');
+      if (c && !startOverride) {
+        const ov = appts.find(x => x.client_id === c.id && x.id !== cur.id && live(x) && x.s < endT && x.e > start);
+        if (ov && !confirm(`${c.name} već ima termin ${hm(ov.s)}–${hm(ov.e)} (${ov.service_name}, ${staffNm(ov.staff_id)}) koji se preklapa s ovim.\n\nSvejedno sačuvati?`)) return;
+      }
       const pr = $('#apmPrice').value === '' ? null : +$('#apmPrice').value;
       const {data, error} = await sb.rpc('lax_save_appointment', {p_id: cur.id, p_client: c ? c.id : null, p_staff: $('#apmStaff').value, p_service: svc,
         p_service_name: svc ? null : cur.service_name, p_starts: start.toISOString(), p_minutes: mins, p_price: pr, p_note: $('#apmNote').value});
@@ -420,7 +435,14 @@
       const xu = await sb.from('lax_appointments').update({extras}).eq('id', data);
       if (xu.error && (extras.length || (cur.extras && cur.extras.length))) toast('Termin sačuvan, ali dodaci nisu (pokreni sql/dodaci.sql)');
       else toast(cur.id ? 'Termin izmijenjen' : 'Termin zakazan');
-      closeAp(); loadWeek();
+      closeAp(); await loadWeek();
+      if (next) {
+        // nova usluga za istu klijenticu, odmah poslije ove; radnica se može promijeniti
+        openAp(null, {staff: $('#apmStaff').value, start: endT});
+        if (c) { $('#apmClient').value = c.name + (c.phone ? ' · ' + c.phone : ''); clientInfo(); }
+        $('#apmT').textContent = 'Sljedeća usluga · ' + (c ? first(c.name) : '');
+        return;
+      }
       if (pendingWelcome && c && c.id === pendingWelcome) { pendingWelcome = null; offerSend('Novi klijent — pošalji link dobrodošlice', c, welcomeMsg(c), true); }
     } catch (err) { $('#apmWarn').innerHTML = '<b>' + esc(err.message || err) + '</b>'; $('#apmWarn').classList.remove('hide'); }
     finally { btn.disabled = false; }
@@ -711,12 +733,18 @@
     rmList = (data || []).map(a => ({...a, s: new Date(a.starts_at), e: new Date(a.ends_at)}));
     const lbl = DN[auto.getDay()] + ' ' + ddmm(auto), tom = (() => { const t = logicalToday(); t.setDate(t.getDate() + 1); return dkey(t) === dkey(auto); })();
     $('#rmBtn').firstChild.textContent = '🔔 Podsjetnici za ' + (tom ? 'sutra' : lbl);
-    const todo = rmPick && dkey(rmPick) !== dkey(auto) ? +$('#rmN').textContent || 0 : rmList.filter(a => !isSent(a) && phoneOf(a)).length;
+    const todo = rmPick && dkey(rmPick) !== dkey(auto) ? +$('#rmN').textContent || 0 : rmGroups().filter(g => !g.every(isSent) && phoneOf(g[0])).length;
     $('#rmN').textContent = todo; $('#rmN').classList.toggle('hide', !todo);
     // podsjetnik na podsjetnike: od 14h, ako nešto nije poslano
     $('#rmBar').classList.toggle('hide', !(todo && new Date().getHours() >= 14));
     $('#rmBarT').textContent = `Nisu poslani podsjetnici za ${tom ? 'sutra' : lbl}: ${todo} ${todo === 1 ? 'termin' : 'termina'}.`;
     if (!$('#rmm').classList.contains('hide')) drawReminders();
+  }
+  // termini iste klijentice tog dana = jedan red i jedna poruka
+  function rmGroups() {
+    const G = [], by = {};
+    rmList.forEach(a => { if (!a.client_id) return G.push([a]); if (!by[a.client_id]) G.push(by[a.client_id] = []); by[a.client_id].push(a); });
+    return G;
   }
   const phoneOf = a => { const c = clients.find(x => x.id === a.client_id); return c && c.phone ? c : null; };
   document.body.insertAdjacentHTML('beforeend', `<div class="md hide" id="rmm"><div class="mdb" style="max-width:640px">
@@ -727,24 +755,26 @@
   function drawReminders() {
     $('#rmmT').textContent = 'Podsjetnici — ' + DN[rmDay.getDay()] + ' ' + ddmm(rmDay);
     if (!rmList.length) { $('#rmmList').innerHTML = '<div class="card" style="text-align:center;color:var(--muted)">Nema zakazanih termina za taj dan.</div>'; $('#rmmSum').textContent = ''; return; }
-    $('#rmmList').innerHTML = rmList.map(a => {
-      const c = phoneOf(a), st = staff.find(x => x.id === a.staff_id), sent = isSent(a);
+    const groups = rmGroups();
+    $('#rmmList').innerHTML = groups.map(g => {
+      const a = g[0], c = phoneOf(a), sent = g.every(isSent), ids = g.map(x => x.id).join(',');
       const cx = c || clients.find(x => x.id === a.client_id), name = cx ? cx.name : a.client_name || 'bez klijenta';
       let acts = '<span class="nop">nema broja telefona</span>';
-      if (c) { const L = sendLinks(c.phone, reminderMsg(a, c));
-        acts = (sent ? '<span class="ok">✓ poslano</span>' : '') + `<a class="btn" data-rm="${a.id}" href="${L.v}" target="_blank">Viber</a><a class="btn" data-rm="${a.id}" href="${L.w}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" data-rm="${a.id}" href="${L.s}">SMS</a>`; }
-      return `<div class="rmrow ${sent ? 'sent' : ''}"><div class="tm">${hm(a.s)}</div><div class="who"><b>${esc(name)}${sem(cx)}</b><small>${esc(a.service_name)} · ${esc(st ? st.name : '')}</small></div><div class="acts">${acts}</div></div>`;
+      if (c) { const L = sendLinks(c.phone, reminderMsg(g, c));
+        acts = (sent ? '<span class="ok">✓ poslano</span>' : '') + `<a class="btn" data-rm="${ids}" href="${L.v}" target="_blank">Viber</a><a class="btn" data-rm="${ids}" href="${L.w}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" data-rm="${ids}" href="${L.s}">SMS</a>`; }
+      const det = g.map(x => `${g.length > 1 ? hm(x.s) + ' ' : ''}${esc(x.service_name)} · ${esc(staffNm(x.staff_id))}`).join('<br>');
+      return `<div class="rmrow ${sent ? 'sent' : ''}"><div class="tm">${hm(a.s)}${g.length > 1 ? `<br><small style="font-size:11px;color:var(--muted)">${g.length} usluge</small>` : ''}</div><div class="who"><b>${esc(name)}${sem(cx)}</b><small>${det}</small></div><div class="acts">${acts}</div></div>`;
     }).join('');
-    const withPh = rmList.filter(phoneOf), done = withPh.filter(isSent).length;
-    $('#rmmSum').textContent = `Poslano ${done} od ${withPh.length}`;
+    const withPh = groups.filter(g => phoneOf(g[0])), done = withPh.filter(g => g.every(isSent)).length;
+    $('#rmmSum').textContent = `Poslano ${done} od ${withPh.length}` + (groups.length < rmList.length ? ` · ${rmList.length} termina` : '');
   }
   $('#rmmList').addEventListener('click', async e => {
     const b = e.target.closest('[data-rm]'); if (!b) return;
-    const a = rmList.find(x => x.id === b.dataset.rm); if (!a || isSent(a)) return;
+    const L = b.dataset.rm.split(',').map(id => rmList.find(x => x.id === id)).filter(a => a && !isSent(a)); if (!L.length) return;
     const now = new Date().toISOString();
-    try { localStorage.setItem(rmKey(a.id), now); } catch (err) {}
-    a.reminded_at = now; setTimeout(() => { drawReminders(); loadReminders(); }, 300);
-    await sb.from('lax_appointments').update({reminded_at: now}).eq('id', a.id); // bez kolone (prije SQL-a) ostaje zapisano u pregledniku
+    L.forEach(a => { try { localStorage.setItem(rmKey(a.id), now); } catch (err) {} a.reminded_at = now; });
+    setTimeout(() => { drawReminders(); loadReminders(); }, 300);
+    await sb.from('lax_appointments').update({reminded_at: now}).in('id', L.map(a => a.id)); // bez kolone (prije SQL-a) ostaje zapisano u pregledniku
   });
   const openRm = async () => { rmPick = null; await loadReminders(); drawReminders(); $('#rmm').classList.remove('hide'); };
   $('#rmBtn').onclick = openRm; $('#rmBarGo').onclick = openRm;
