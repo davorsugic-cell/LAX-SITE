@@ -199,6 +199,14 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
 .mrows .mr{padding:6px 0;border-top:1px solid var(--line)}.mrows .mr select,.mrows .mr input{padding:8px 8px;font-size:13px;min-width:0}
 .mrows .no{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;background:rgba(201,164,103,.18);color:var(--gold-dk,#8a6630)}
 .mrows .no.ot{background:rgba(120,140,200,.18);color:#4a5a8a}.mrows .rm{padding:6px 0;min-width:0;border:0;background:none;font-size:15px;cursor:pointer;color:var(--muted)}
+.mrows .mrb{display:flex;gap:6px;flex-wrap:wrap}
+.obox .mrh,.obox .xr{display:grid;grid-template-columns:22px minmax(0,2.6fr) 56px 76px 78px 30px;gap:6px;align-items:center}
+.obox .xr{padding:6px 0;border-top:1px solid var(--line)}.obox .xr select,.obox .xr input{padding:8px;font-size:13px;min-width:0}
+.obox .xr .nm{display:flex;flex-direction:column;gap:4px;min-width:0}.obox .xr .lt{font-size:13px;text-align:right;white-space:nowrap}
+.obox .xr .no{background:rgba(160,120,180,.16);color:#6a4a7a}
+.mtot{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;justify-content:flex-start;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.mtot b{font-family:var(--serif,inherit);font-size:24px;font-weight:500;color:var(--ink)}.mtot:empty{display:none}
+@media(max-width:640px){.obox .mrh{display:none}.obox .xr{grid-template-columns:22px 1fr 1fr 1fr 28px}.obox .xr>:nth-child(2){grid-column:2/6}.obox .xr>:nth-child(3){grid-column:2/3;grid-row:2}.obox .xr>:nth-child(4){grid-column:3/4;grid-row:2}.obox .xr>:nth-child(5){grid-column:4/5;grid-row:2}.obox .xr>:nth-child(6){grid-column:5/6;grid-row:2}}
 .mrows .mrf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap}.mrows .mrf .btn{padding:8px 14px;font-size:12px}
 .mrows #apmTot{font-size:13px;color:var(--muted)}.mrows #apmTot b{color:var(--ink);font-weight:500}
 @media(max-width:640px){.mrows .mrh{display:none}.mrows .mr{grid-template-columns:22px 1fr 1fr 1fr}.mrows .mr>:nth-child(2){grid-column:2/5}.mrows .mr>:nth-child(3){grid-column:2/3;grid-row:2}.mrows .mr>:nth-child(4){grid-column:3/4;grid-row:2}.mrows .mr>:nth-child(5){grid-column:4/5;grid-row:2}.mrows .mr>:nth-child(6){grid-column:2/3;grid-row:3}.mrows .mr>:nth-child(7){grid-column:4/5;grid-row:3;justify-self:end}}
@@ -416,18 +424,18 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
   <div class="row3"><div class="f"><label class="l">Početak</label><input type="time" id="apmTime" step="900"></div><div class="f"><label class="l">Trajanje (min)</label><input type="number" id="apmMin" step="5"></div><div class="f"><label class="l">Cijena KM</label><input type="number" id="apmPrice" step="0.5"></div></div>
   <div class="pt" id="apmDurHint" style="color:var(--muted);margin:-4px 0 8px"></div>
   <div class="mrows" id="apmMore"><div id="apmRows"></div>
-    <div class="mrf"><button class="btn" id="apmAddRow" type="button">＋ Dodaj uslugu</button><span id="apmTot"></span></div></div>
-  <div class="xbox">
-    <label class="l">Dodaci uz uslugu</label>
+    <div class="mrf"><span class="mrb"><button class="btn" id="apmAddRow" type="button">＋ Dodaj uslugu</button><button class="btn" id="apmXOpen" type="button">＋ Dodaj ostalo</button></span><span id="apmTot"></span></div></div>
+  <div class="mrows obox hide" id="apmXBox">
+    <div class="mrh xh"><span></span><span>Ostalo (artikl iz shopa ili drugo)</span><span>Kol.</span><span>Cijena</span><span>Ukupno</span><span></span></div>
     <div id="apmXList"></div>
-    <div class="xadd"><select id="apmXSel"></select><input type="number" id="apmXQty" value="1" min="1" step="1"><button class="btn" id="apmXAdd" type="button">+ Dodaj artikl</button></div>
-    <label class="ck" style="margin-top:8px"><input type="checkbox" id="apmXOther"> Dodano nešto što nije u shopu</label>
+    <div class="mrf"><button class="btn" id="apmXAdd" type="button">＋ Još stavka</button></div>
     <div class="pt" id="apmXHint" style="color:#a12828"></div>
   </div>
   <div class="f"><label class="l">Napomena</label><input id="apmNote"></div>
   <div class="warn hide" id="apmWarn"></div>
   <div class="stbtns hide" id="apmStatus"><span>Status:</span><button class="btn s-ok" data-st="zavrsen">✓ Završen</button><button class="btn" data-st="nije_dosla">Nije došla</button><button class="btn" data-st="otkazan">Otkazan</button><button class="btn" data-st="zakazan">Vrati na zakazan</button></div>
   <div class="mact"><button class="btn btn-red hide" id="apmDel">Obriši</button><span class="hide rmd" id="apmRemind">Podsjetnik: <a class="btn" id="apmRV" target="_blank">Viber</a><a class="btn" id="apmRW" target="_blank" rel="noopener">WhatsApp</a><a class="btn" id="apmRS">SMS</a></span><span style="flex:1"></span><button class="btn" id="apmCancel">Odustani</button><button class="btn btn-gold" id="apmSave">Sačuvaj</button></div>
+  <div class="mtot" id="apmGrand"></div>
 </div></div>
 <div class="md hide" id="clm"><div class="mdb">
   <div class="mdh"><h3 id="clmT">Klijent</h3><button class="x" id="clmX">×</button></div>

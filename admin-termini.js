@@ -271,13 +271,13 @@
     $('#apmStaff').innerHTML = staff.filter(s => s.active || s.id === cur.staff_id).map(s => `<option value="${s.id}" ${s.id === cur.staff_id ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
     $('#apmDate').value = dkey(cur.s); $('#apmTime').value = hm(cur.s);
     $('#apmMin').value = Math.round((cur.e - cur.s) / 60000);
-    $('#apmPrice').value = cur.price ?? '';
     $('#apmNote').value = cur.note || '';
-    xItems = Array.isArray(cur.extras) ? cur.extras.filter(x => x.variant_id).map(x => ({...x})) : [];
-    $('#apmXOther').checked = !!(Array.isArray(cur.extras) && cur.extras.some(x => x.other));
-    xOtherBase = $('#apmXOther').checked ? +$('#apmPrice').value : null;
-    $('#apmXSel').innerHTML = '<option value="">— artikl iz shopa —</option>' + shopItems.map(i => `<option value="${i.id}">${esc(i.name)} · ${km(i.price)}</option>`).join('');
-    $('#apmXQty').value = 1; drawX(); durHint();
+    const ex0 = Array.isArray(cur.extras) ? cur.extras : [];
+    xItems = ex0.filter(x => x.variant_id || (x.other && x.price != null)).map(x => ({...x}));
+    xLegacy = ex0.filter(x => x.other && x.price == null); // stari zapis "dodano nešto van shopa" (iznos je već u cijeni)
+    // u polju Cijena je sada samo usluga; stavke iz "Ostalo" se dodaju na total
+    $('#apmPrice').value = cur.price == null ? '' : Math.round((+cur.price - xSum()) * 100) / 100;
+    drawX(); durHint();
     $('#apmWarn').classList.add('hide');
     $('#apmStatus').classList.toggle('hide', !a);
     $('#apmDel').classList.toggle('hide', !a);
@@ -351,7 +351,7 @@
   $('#apmSvc').onchange = () => {
     const s = services.find(x => x.id === $('#apmSvc').value); if (!s) return;
     $('#apmMin').value = s.duration_min || 60; durHint();
-    $('#apmPrice').value = (+s.price || 0) + xSum(); xOtherBase = $('#apmXOther').checked ? +$('#apmPrice').value : null; checkX();
+    $('#apmPrice').value = +s.price || 0; drawGrand();
   };
   // ---------- više usluga u jednom prozoru ----------
   let mRows = [];
@@ -380,7 +380,7 @@
     const mainS = services.find(x => x.id === $('#apmSvc').value);
     const all = [{min: +$('#apmMin').value || 0, price: $('#apmPrice').value}].concat(mRows);
     const tot = all.reduce((t, m) => t + (+m.price || 0), 0), end = mRows.length ? new Date(mRows[mRows.length - 1].start.getTime() + mRows[mRows.length - 1].min * 60000) : null;
-    $('#apmTot').innerHTML = mRows.length ? `Ukupno: <b>${km(tot)}</b> · ${all.length} usluge · završava u ${tStr(end)}` : '';
+    $('#apmTot').innerHTML = mRows.length ? `${all.length} usluge · završava u ${tStr(end)}` : ''; drawGrand();
     $('#apmAddRow').textContent = mRows.length ? '＋ Dodaj još uslugu' : '＋ Dodaj uslugu (ista klijentica)';
   }
   $('#apmAddRow').onclick = () => {
@@ -405,36 +405,58 @@
     const s = services.find(x => x.id === $('#apmSvc').value);
     $('#apmDurHint').textContent = s && !s.duration_min ? 'Trajanje ove usluge nije upisano u Cjenovniku — uzeto je 60 min. Upiši ga u Cjenovnik (polje Min).' : '';
   }
-  // ---------- dodaci uz uslugu ----------
-  let xItems = [], xOtherBase = null;
-  const xSum = () => xItems.reduce((t, x) => t + x.price * x.qty, 0);
+  // ---------- "Ostalo": artikli iz shopa ili druge stavke (količina × cijena) ----------
+  let xItems = [], xLegacy = [];
+  const xSum = () => xItems.reduce((t, x) => t + (+x.price || 0) * (+x.qty || 0), 0);
+  const OTHER = '__other';
   function drawX() {
-    $('#apmXList').innerHTML = xItems.map((x, i) => `<div class="xi"><span>${esc(x.name)} × ${x.qty}</span><b>${km(x.price * x.qty)}</b><button type="button" data-xr="${i}" title="Ukloni">×</button></div>`).join('');
-    checkX();
+    $('#apmXBox').classList.toggle('hide', !xItems.length && !xLegacy.length);
+    $('#apmXList').innerHTML = xItems.map((x, i) => `<div class="xr"><span class="no">+</span>
+      <span class="nm"><select data-xi="${i}" data-k="item"><option value="">— izaberi —</option>${shopItems.map(it => `<option value="${it.id}" ${it.id === x.variant_id ? 'selected' : ''}>${esc(it.name)} · ${km(it.price)}</option>`).join('')}<option value="${OTHER}" ${x.other ? 'selected' : ''}>✎ Drugo (upiši naziv)</option></select>
+        ${x.other ? `<input data-xi="${i}" data-k="name" value="${esc(x.name || '')}" placeholder="Šta je dodano (npr. ukras za nokte)">` : ''}</span>
+      <input type="number" min="1" step="1" data-xi="${i}" data-k="qty" value="${x.qty}">
+      <input type="number" min="0" step="0.5" data-xi="${i}" data-k="price" value="${x.price ?? ''}">
+      <span class="lt">${km((+x.price || 0) * (+x.qty || 0))}</span>
+      <button class="rm" type="button" data-xr="${i}" title="Ukloni">🗑</button></div>`).join('') +
+      xLegacy.map(x => `<div class="xr"><span class="no">+</span><span class="nm" style="font-size:13px;color:var(--muted)">Dodano van shopa${x.note ? ': ' + esc(x.note) : ''} (iznos je u cijeni)</span><span></span><span></span><span></span><span></span></div>`).join('');
+    checkX(); drawGrand();
   }
-  function setPriceDelta(d) { const p = (+$('#apmPrice').value || 0) + d; $('#apmPrice').value = Math.round(p * 100) / 100; if (xOtherBase != null) xOtherBase += d; }
-  $('#apmXAdd').onclick = () => {
-    const it = shopItems.find(i => i.id === $('#apmXSel').value); if (!it) return toast('Izaberi artikl');
-    const q = Math.max(1, parseInt($('#apmXQty').value) || 1);
-    const ex = xItems.find(x => x.variant_id === it.id);
-    if (ex) ex.qty += q; else xItems.push({variant_id: it.id, name: it.name, price: it.price, qty: q});
-    setPriceDelta(it.price * q); $('#apmXSel').value = ''; $('#apmXQty').value = 1; drawX();
+  function drawGrand() {
+    const main = +$('#apmPrice').value || 0, extra = mRows.reduce((t, m) => t + (+m.price || 0), 0), x = xSum();
+    const parts = [];
+    if (extra) parts.push('usluge ' + km(main + extra)); else if (x) parts.push('usluga ' + km(main));
+    if (x) parts.push('ostalo ' + km(x));
+    $('#apmGrand').innerHTML = (main || extra || x) ? `Ukupno <b>${km(main + extra + x)}</b>${parts.length ? '<span>' + parts.join(' · ') + '</span>' : ''}` : '';
+  }
+  $('#apmXOpen').onclick = $('#apmXAdd').onclick = () => {
+    if (xItems.length >= 12) return toast('Previše stavki');
+    xItems.push({variant_id: null, name: '', price: '', qty: 1}); drawX();
+    const sel = $('#apmXList').querySelectorAll('select'); if (sel.length) sel[sel.length - 1].focus();
   };
-  $('#apmXList').addEventListener('click', e => { const b = e.target.closest('[data-xr]'); if (!b) return; const x = xItems.splice(+b.dataset.xr, 1)[0]; setPriceDelta(-x.price * x.qty); drawX(); });
-  $('#apmXOther').onchange = () => { xOtherBase = $('#apmXOther').checked ? +$('#apmPrice').value || 0 : null; checkX(); };
-  // ako je dodano nešto van shopa: cijena mora biti promijenjena i napomena upisana
-  function checkX() {
-    let msg = '';
-    if ($('#apmXOther').checked) {
-      const changed = (+$('#apmPrice').value || 0) !== xOtherBase, note = $('#apmNote').value.trim().length > 2;
-      if (!changed && !note) msg = 'Promijeni cijenu i u napomenu upiši šta je dodano.';
-      else if (!changed) msg = 'Promijeni cijenu (dodaj iznos za ono što je dodano).';
-      else if (!note) msg = 'U napomenu upiši šta je dodano.';
+  $('#apmXList').addEventListener('change', e => {
+    const t = e.target, i = t.dataset.xi; if (i == null) return; const x = xItems[+i], k = t.dataset.k;
+    if (k === 'item') {
+      if (t.value === OTHER) { x.other = true; x.variant_id = null; x.name = ''; x.price = ''; }
+      else { const it = shopItems.find(v => v.id === t.value); delete x.other; x.variant_id = it ? it.id : null; x.name = it ? it.name : ''; x.price = it ? it.price : ''; }
+      drawX(); if (x.other) { const n = $('#apmXList').querySelector(`input[data-xi="${i}"][data-k="name"]`); if (n) n.focus(); }
+      return;
     }
+    if (k === 'qty') x.qty = Math.max(1, parseInt(t.value) || 1);
+    if (k === 'price') x.price = t.value === '' ? '' : Math.max(0, +t.value);
+    if (k === 'name') x.name = t.value.trim();
+    drawX();
+  });
+  $('#apmXList').addEventListener('click', e => { const b = e.target.closest('[data-xr]'); if (!b) return; xItems.splice(+b.dataset.xr, 1); drawX(); });
+  // stavka mora imati naziv i cijenu
+  function checkX() {
+    const bad = xItems.findIndex(x => !(x.variant_id || (x.other && x.name)) || x.price === '' || x.price == null);
+    const msg = bad < 0 ? '' : `Stavka ${bad + 1}: izaberi artikl ili upiši naziv i cijenu (ili je ukloni 🗑).`;
     $('#apmXHint').textContent = msg; $('#apmSave').disabled = !!msg;
     $('#apmStatus').querySelectorAll('[data-st="zavrsen"]').forEach(b => b.disabled = !!msg);
   }
-  $('#apmPrice').addEventListener('input', checkX); $('#apmNote').addEventListener('input', checkX);
+  const xExtras = () => xItems.map(x => x.other ? {other: true, name: x.name, price: +x.price, qty: +x.qty} : {variant_id: x.variant_id, name: x.name, price: +x.price, qty: +x.qty}).concat(xLegacy);
+  const fullPrice = () => $('#apmPrice').value === '' && !xItems.length ? null : Math.round(((+$('#apmPrice').value || 0) + xSum()) * 100) / 100;
+  $('#apmPrice').addEventListener('input', drawGrand);
   function formStart() { const [y, mo, d] = $('#apmDate').value.split('-').map(Number), [h, mi] = $('#apmTime').value.split(':').map(Number); return new Date(y, mo - 1, d, h, mi); }
 
   $('#apmSave').onclick = () => saveAp();
@@ -467,7 +489,7 @@
         const ov = appts.find(x => x.client_id === c.id && x.id !== cur.id && live(x) && x.s < endT && x.e > start);
         if (ov && !confirm(`${c.name} već ima termin ${hm(ov.s)}–${hm(ov.e)} (${ov.service_name}, ${staffNm(ov.staff_id)}) koji se preklapa s ovim.\n\nSvejedno sačuvati?`)) return;
       }
-      const pr = $('#apmPrice').value === '' ? null : +$('#apmPrice').value;
+      const pr = fullPrice();
       const {data, error} = await sb.rpc('lax_save_appointment', {p_id: cur.id, p_client: c ? c.id : null, p_staff: $('#apmStaff').value, p_service: svc,
         p_service_name: svc ? null : cur.service_name, p_starts: start.toISOString(), p_minutes: mins, p_price: pr, p_note: $('#apmNote').value});
       if (error) {
@@ -478,7 +500,7 @@
         if (nf) $('#apmNF').onclick = () => { $('#apmTime').value = hm(nf); saveAp(nf); };
         return;
       }
-      const extras = xItems.map(x => ({variant_id: x.variant_id, name: x.name, price: x.price, qty: x.qty})).concat($('#apmXOther').checked ? [{other: true, note: $('#apmNote').value.trim()}] : []);
+      const extras = xExtras();
       const xu = await sb.from('lax_appointments').update({extras}).eq('id', data);
       if (xu.error && (extras.length || (cur.extras && cur.extras.length))) toast('Termin sačuvan, ali dodaci nisu (pokreni sql/dodaci.sql)');
       else toast(cur.id ? 'Termin izmijenjen' : 'Termin zakazan');
@@ -507,8 +529,8 @@
   }
   $('#apmStatus').addEventListener('click', async e => {
     const b = e.target.closest('[data-st]'); if (!b || !cur.id) return;
-    const pr = $('#apmPrice').value === '' ? null : +$('#apmPrice').value;
-    const extras = xItems.map(x => ({variant_id: x.variant_id, name: x.name, price: x.price, qty: x.qty})).concat($('#apmXOther').checked ? [{other: true, note: $('#apmNote').value.trim()}] : []);
+    const pr = fullPrice();
+    const extras = xExtras();
     await sb.from('lax_appointments').update({extras, note: $('#apmNote').value.trim() || null}).eq('id', cur.id);
     const {data, error} = await sb.rpc('lax_set_status', {p_id: cur.id, p_status: b.dataset.st, p_price: pr});
     if (error) return toast('Greška: ' + error.message);
