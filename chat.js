@@ -146,7 +146,7 @@
     setTimeout(more, 300);
   }
   function points() {
-    data().then(function (D) { if (D && D.settings && D.settings.loyalty_open !== true) { add('♥ <b>LAX program vjernosti stiže uskoro!</b><br>Pripremamo novi bonitet: bodovi za svaki tretman i tretmani na poklon. Pišite nam i javićemo vam čim krene.' + go('vw', 'Pozdrav! 💛 Javite mi kad krene LAX program vjernosti.')); setTimeout(more, 300); } else pointsOpen(); });
+    data().then(function (D) { if (D && D.settings && D.settings.loyalty_open !== true) { add('♥ <b>LAX program vjernosti kreće 1.1.2027.</b><br>Bodovi za svaki tretman i tretmani na poklon. Prijavite se već sada: <a href="/prijava">lax.ba/prijava</a>'); setTimeout(more, 300); } else pointsOpen(); });
   }
   function pointsOpen() {
     add('♥ <b>LAX program vjernosti</b><br>Za svaki tretman skupljate bodove, a bodove mijenjate za tretmane na poklon. Svoje bodove i nagrade vidite preko ličnog linka koji vam pošaljemo.' +
