@@ -512,7 +512,7 @@
     await sb.from('lax_appointments').update({extras, note: $('#apmNote').value.trim() || null}).eq('id', cur.id);
     const {data, error} = await sb.rpc('lax_set_status', {p_id: cur.id, p_status: b.dataset.st, p_price: pr});
     if (error) return toast('Greška: ' + error.message);
-    toast(b.dataset.st === 'zavrsen' ? (data.points ? `Završeno · +${data.points} bodova${data.double ? ' (dopuna ×' + String(+(data.mult || 2)).replace('.', ',') + ')' : ''}` : 'Završeno') : 'Status: ' + STN[b.dataset.st]);
+    toast(b.dataset.st === 'zavrsen' ? (data.points ? `Završeno · +${data.points} bodova${data.double ? ' (dopuna ×' + String(+(data.mult || 2)).replace('.', ',') + ')' : ''}` : data.started === false ? 'Završeno · bodovi se računaju od početka programa vjernosti' : 'Završeno') : 'Status: ' + STN[b.dataset.st]);
     const done = cur; closeAp(); await reloadClients(); loadWeek();
     const c = clients.find(x => x.id === done.client_id);
     if (b.dataset.st === 'zavrsen' && data.points > 0 && c && c.phone)

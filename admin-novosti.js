@@ -201,6 +201,7 @@
     $('#lrBox').innerHTML = `
       <div><label class="l">Koliko KM za 1 bod</label><input type="number" min="0.1" step="0.5" id="lrKm" value="${L.km_per_point}"><small>1 = svaka 1 KM donosi 1 bod; 2 = svake 2 KM jedan bod</small></div>
       <div><label class="l">Bodovi dobrodošlice</label><input type="number" min="0" step="1" id="lrW" value="${L.welcome_points}"><small>Dobija svaki novi klijent (0 = bez)</small></div>
+      <div><label class="l">Bodovi se računaju od</label><input type="date" id="lrS" value="${L.start_date || ''}" ${'start_date' in L ? '' : 'disabled title="pokreni sql/vjernost_start.sql"'}><small>Za termine prije ovog datuma nema bodova; postojeći klijenti dobiju dobrodošlicu uz prvi termin od tada</small></div>
       <div><label class="l">Bodovi za preporuku</label><input type="number" min="0" step="5" id="lrR" value="${L.referral_points ?? 50}"><small>Dobiju obje: nova klijentica i ona koja ju je preporučila, kad nova završi prvi tretman (0 = bez)</small></div>
       <div><label class="l">Rok važenja bodova (mjeseci)</label><input type="number" min="1" max="120" step="1" id="lrV" value="${L.valid_months}"><small>Od zadnje posjete; svaka posjeta produžava rok</small></div>
       <div><label class="l">Dopuna na vrijeme — množilac</label><input type="number" min="1" max="10" step="0.5" id="lrM" value="${L.double_mult}"><small>2 = duplo bodova; 1 = isključeno</small></div>
@@ -211,7 +212,7 @@
   }
   function lrSummary(L) {
     return `Sada: ${+L.km_per_point === 1 ? '1 KM = 1 bod' : num(L.km_per_point) + ' KM = 1 bod'} · dobrodošlica +${L.welcome_points} · ` +
-      (+L.double_mult > 1 ? `dopuna ×${num(L.double_mult)} u roku ${L.double_days} dana` : 'bez bonusa za dopunu') + (L.referral_points != null ? ` · preporuka +${L.referral_points}` : '') + ` · bodovi važe ${L.valid_months} mj.`;
+      (+L.double_mult > 1 ? `dopuna ×${num(L.double_mult)} u roku ${L.double_days} dana` : 'bez bonusa za dopunu') + (L.referral_points != null ? ` · preporuka +${L.referral_points}` : '') + ` · bodovi važe ${L.valid_months} mj.` + (L.start_date ? ` · računa se od ${L.start_date.split('-').reverse().join('.')}.` : '');
   }
   $('#lrBox').addEventListener('click', async e => {
     if (!e.target.closest('#lrSave')) return;
@@ -219,6 +220,7 @@
     const row = {km_per_point: v('#lrKm'), welcome_points: Math.round(v('#lrW')), valid_months: Math.round(v('#lrV')), double_mult: v('#lrM'), double_days: Math.round(v('#lrD')),
       double_categories: ck('dbl'), excluded_categories: ck('exc'), updated_at: new Date().toISOString()};
     if ('referral_points' in LR) row.referral_points = Math.max(0, Math.round(v('#lrR')));
+    if ('start_date' in LR && $('#lrS').value) row.start_date = $('#lrS').value;
     if (!(row.km_per_point > 0)) return toast('KM za 1 bod mora biti veće od 0');
     if (row.welcome_points < 0 || row.double_mult < 1 || row.double_days < 1 || row.valid_months < 1) return toast('Provjeri unesene brojeve');
     if (!await askConfirm('Promijeniti pravila bodovanja?', lrSummary(row) + '. Važi odmah za nove završene termine i nove klijente; već dodijeljeni bodovi ostaju.', 'Sačuvaj', false)) return;
