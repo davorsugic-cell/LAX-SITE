@@ -146,10 +146,10 @@
     setTimeout(more, 300);
   }
   function points() {
-    data().then(function (D) { if (D && D.settings && D.settings.loyalty_open !== true) { add('♥ <b>LAX program vjernosti kreće 1.1.2027.</b><br>Bodovi za svaki tretman i tretmani na poklon. Prijavite se već sada: <a href="/prijava">lax.ba/prijava</a>'); setTimeout(more, 300); } else pointsOpen(); });
+    data().then(function (D) { if (D && D.settings && D.settings.loyalty_open !== true) { add('♥ <b>LAX program vjernosti kreće 1.1.2027.</b><br>Bodovi za svaki tretman, a 100 bodova = 5 KM popusta na vašoj kartici. Prijavite se već sada: <a href="/prijava">lax.ba/prijava</a>'); setTimeout(more, 300); } else pointsOpen(); });
   }
   function pointsOpen() {
-    add('♥ <b>LAX program vjernosti</b><br>Za svaki tretman skupljate bodove, a bodove mijenjate za tretmane na poklon. Svoje bodove i nagrade vidite preko ličnog linka koji vam pošaljemo.' +
+    add('♥ <b>LAX program vjernosti</b><br>Za svaki tretman skupljate bodove: 1 KM = 1 bod, a svakih 100 bodova je 5 KM popusta na bilo koju uslugu. U mjesecu rođendana uz termin dobijate +200 bodova. Stanje kartice vidite preko ličnog linka koji vam pošaljemo.' +
       '<div class="lc-go"><a class="g" href="/bodovi">♥ Provjerite svoje bodove</a></div>');
     setTimeout(more, 300);
   }

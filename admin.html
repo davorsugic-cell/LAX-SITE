@@ -220,6 +220,7 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
 .clh,.clrow{display:grid;grid-template-columns:2fr 1.4fr 110px 140px 90px;gap:10px;align-items:center}
 .clh{padding:0 16px 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}.clrow{padding:12px 16px;cursor:pointer;margin-bottom:8px}
 .balbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:18px 0 12px}.balbox small{display:block;color:var(--muted);font-size:11px;letter-spacing:.14em;text-transform:uppercase}.balbox b{font-family:var(--serif);font-size:30px;font-weight:500;color:#b4506b}
+.apuse{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fbf3f5;border:1px solid #efd4dc;border-radius:12px;padding:8px 12px;margin:8px 0 4px;font-size:13px;color:#8a3a52}.apuse input{width:90px;padding:7px 10px}.apuse .btn{padding:7px 12px;font-size:12px}.apuse small{color:var(--muted);font-size:11.5px}
 .rwb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.rwb .btn{font-size:12px;padding:8px 12px}
 .lnkbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px}.lnkbox code{display:block;font-size:12px;word-break:break-all;margin-bottom:8px;color:var(--ink)}.lnkbox div{display:flex;flex-wrap:wrap;gap:6px}.lnkbox .btn{font-size:12px;padding:7px 12px}
 .hist{max-height:220px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px}.ph{display:grid;grid-template-columns:90px 1fr 60px;gap:8px;padding:8px 12px;border-bottom:1px solid #f1e9df;font-size:13px}.ph b{text-align:right;color:var(--green)}.ph b.neg{color:var(--red)}
@@ -313,7 +314,7 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
           <button data-t="categories" class="adm">Kategorije<small>Kategorije proizvoda u shopu</small></button>
           <button data-t="delivery" class="adm">Dostava<small>Načini i cijene dostave</small></button>
           <button data-t="team" class="adm">Tim<small>Članovi tima na početnoj</small></button>
-          <button data-t="loyal" class="adm">♥ Vjernost<small>Nagrade, bodovanje, kućice</small></button>
+          <button data-t="loyal" class="adm">♥ Vjernost<small>Bodovi, KM, kućice</small></button>
           <button data-t="staff" class="adm">Radnici<small>Radnici, šifre i uloge</small></button>
         </div>
       </div>
@@ -352,16 +353,16 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
     </section>
 
     <section id="t-loyal" class="hide">
-      <p class="hint" style="margin-top:0">Sve o programu vjernosti na jednom mjestu: nagrade, pravila bodovanja i kućice koje se vide na početnoj.</p>
+      <p class="hint" style="margin-top:0">Sve o programu vjernosti na jednom mjestu: pravila bodovanja (bodovi kao KM na kartici) i kućice koje se vide na početnoj.</p>
       <div class="card shopsw" id="loySw"><label class="ck"><input type="checkbox" id="loyOpen"> <b>Program vjernosti aktivan na sajtu</b></label>
         <span id="loySwTxt">Učitavanje…</span></div>
-      <div class="bar"><h2>Nagrade programa vjernosti</h2><button class="btn btn-gold" id="rwNew">+ Nova nagrada</button></div>
-      <div id="rwList"></div>
-      <div class="bar" style="margin-top:34px"><h2>Pravila bodovanja</h2></div>
+      <div class="hide"><div class="bar"><h2>Nagrade programa vjernosti</h2><button class="btn btn-gold" id="rwNew">+ Nova nagrada</button></div>
+      <div id="rwList"></div></div>
+      <div class="bar"><h2>Pravila bodovanja</h2></div>
       <p class="hint">Kako se stvarno računaju bodovi. Promjena važi odmah, za sve termine koje od sada označiš kao „Završen“ i za nove klijente — već dodijeljeni bodovi se ne mijenjaju.</p>
       <div class="card lrules" id="lrBox"><div style="color:var(--muted)">Učitavanje…</div></div>
       <div class="bar" style="margin-top:34px"><h2>Pravila na početnoj</h2><button class="btn" id="lsNew">+ Dodaj kućicu</button></div>
-      <p class="hint">Kućice iznad nagrada u sekciji „Program vjernosti“ na početnoj (npr. „1 KM“ — „= 1 bod za svaku uslugu“). Najviše 4. Kvačicom <b>Na sajtu</b> biraš koje se prikazuju. Na sajtu se vidi nakon <b>Objavi izmjene</b>.
+      <p class="hint">Kućice u sekciji „Program vjernosti“ na početnoj (npr. „1 KM“ — „= 1 bod za svaku uslugu“). Najviše 4. Kvačicom <b>Na sajtu</b> biraš koje se prikazuju. Na sajtu se vidi nakon <b>Objavi izmjene</b>.
         Ovo je samo tekst za klijente — sam obračun bodova se ovim ne mijenja.</p>
       <div id="lsList"></div>
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="lsFill">↻ Popuni iz pravila bodovanja</button><button class="btn btn-gold" id="lsSave">Sačuvaj kućice</button></div>
@@ -433,6 +434,7 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
   </div>
   <div class="f"><label class="l">Napomena</label><input id="apmNote"></div>
   <div class="warn hide" id="apmWarn"></div>
+  <div class="apuse hide" id="apmUse"><span>♥ Iskoristi sa kartice</span><input type="number" id="apmUseKm" min="0" step="0.05" inputmode="decimal" placeholder="0"><span>KM</span><button class="btn" id="apmUseAll" type="button">Sve</button><small>oduzima se pri „✓ Završen“</small></div>
   <div class="stbtns hide" id="apmStatus"><span>Status:</span><button class="btn s-ok" data-st="zavrsen">✓ Završen</button><button class="btn" data-st="nije_dosla">Nije došla</button><button class="btn" data-st="otkazan">Otkazan</button><button class="btn" data-st="zakazan">Vrati na zakazan</button></div>
   <div class="mact"><button class="btn btn-red hide" id="apmDel">Obriši</button><span class="hide rmd" id="apmRemind">Podsjetnik: <a class="btn" id="apmRV" target="_blank">Viber</a><a class="btn" id="apmRW" target="_blank" rel="noopener">WhatsApp</a><a class="btn" id="apmRS">SMS</a></span><span style="flex:1"></span><button class="btn" id="apmCancel">Odustani</button><button class="btn btn-gold" id="apmSave">Sačuvaj</button></div>
   <div class="mtot" id="apmGrand"></div>
@@ -440,13 +442,14 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
 <div class="md hide" id="clm"><div class="mdb">
   <div class="mdh"><h3 id="clmT">Klijent</h3><button class="x" id="clmX">×</button></div>
   <div class="row2"><div class="f"><label class="l">Ime i prezime</label><input id="clmName"></div><div class="f"><label class="l">Telefon</label><input id="clmPhone" placeholder="065 …"></div></div>
-  <div class="row2"><div class="f"><label class="l">Datum rođenja (neobavezno)</label><input type="date" id="clmBday"></div><label class="ck" style="margin-top:22px"><input type="checkbox" id="clmConsent"> Saglasnost za program vjernosti</label></div>
+  <div class="row2"><div class="f"><label class="l">Datum rođenja (za rođendanski poklon)</label><input type="date" id="clmBday"></div><label class="ck" style="margin-top:22px"><input type="checkbox" id="clmConsent"> Saglasnost za program vjernosti</label></div>
   <div class="f ref-only hide"><label class="l">Preporučila (neobavezno)</label><input id="clmRef" list="clDL" placeholder="Ime klijentice koja ju je preporučila" autocomplete="off"><small id="clmRefH" style="color:var(--muted);font-size:12.5px"></small></div>
   <div class="f"><label class="l">Napomena</label><input id="clmNote"></div>
   <div class="mact"><button class="btn btn-red hide" id="clmDel">Obriši</button><span style="flex:1"></span><button class="btn btn-gold" id="clmSave">Sačuvaj</button></div>
   <div class="hide" id="clmPts">
-    <div class="balbox"><div><small>Stanje</small><b><span id="clmBal">0</span> bodova</b></div></div>
-    <label class="l">Iskoristi nagradu</label><div class="rwb" id="clmRw"></div>
+    <div class="balbox"><div><small>Na kartici</small><b id="clmBal">0 KM</b> <span id="clmBalP" style="color:var(--muted);font-size:13px"></span></div></div>
+    <label class="l">Iskoristi sa kartice (KM)</label>
+    <div class="row3b"><input type="number" id="clmUseKm" min="0" step="0.05" inputmode="decimal" placeholder="npr. 5"><input id="clmUseWhy" placeholder="za šta (npr. Nokti)"><button class="btn btn-gold" id="clmUseBtn">Iskoristi</button></div>
     <label class="l">Ručno dodaj ili oduzmi bodove</label>
     <div class="row3b"><input type="number" id="clmDelta" placeholder="npr. 50 ili -50"><input id="clmWhy" placeholder="razlog (Preporuka, Rođendan…)"><button class="btn" id="clmAdd">Dodaj</button></div>
     <label class="l">Lični link za bodove</label>

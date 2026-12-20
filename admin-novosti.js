@@ -137,7 +137,7 @@
   document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.t === 'news') load(); });
 
   // ---------- pravila programa vjernosti (kućice na početnoj) ----------
-  const LS_DEF = [{v: '1 KM', t: '= 1 bod za svaku uslugu'}, {v: '×2', t: 'duplo bodova za dopunu na vrijeme'}, {v: '+20', t: 'bodova odmah za dobrodošlicu'}];
+  const LS_DEF = [{v: '1 KM', t: '= 1 bod za svaku uslugu'}, {v: '5 KM', t: 'na kartici za svakih 100 bodova'}, {v: '+20', t: 'bodova odmah za dobrodošlicu'}, {v: '+200', t: 'bodova u mjesecu rođendana'}];
   let ls = [];
   async function loadLs() {
     const {data} = await sb.from('lax_settings').select('value').eq('key', 'loyalty_steps').maybeSingle();
@@ -176,12 +176,12 @@
   }
   function drawLoySw(on) {
     $('#loyOpen').checked = on; $('#loySw').classList.toggle('on', on);
-    $('#loySwTxt').textContent = on ? 'Uključeno: na početnoj se vide kućice, nagrade i „Provjerite svoje bodove“ (nakon „Objavi izmjene“).'
-      : 'Isključeno: na početnoj piše „Program vjernosti · uskoro“, bez iznosa i nagrada. Bodovi se u salonu i dalje normalno skupljaju.';
+    $('#loySwTxt').textContent = on ? 'Uključeno: na početnoj se vide kućice i „Provjerite svoje bodove“ (nakon „Objavi izmjene“).'
+      : 'Isključeno: na početnoj piše „Program vjernosti · uskoro“, bez iznosa. Bodovi se u salonu i dalje normalno skupljaju.';
   }
   $('#loyOpen').onchange = async e => {
     const on = e.target.checked;
-    if (!await askConfirm(on ? 'Pokrenuti program na sajtu?' : 'Vratiti na „Uskoro“?', on ? 'Na početnoj će se prikazati pravila, nagrade i provjera bodova čim klikneš „Objavi izmjene“.' : 'Na početnoj će pisati „uskoro“, bez iznosa i nagrada, nakon „Objavi izmjene“.', on ? 'Pokreni' : 'Vrati na Uskoro', false)) { e.target.checked = !on; return; }
+    if (!await askConfirm(on ? 'Pokrenuti program na sajtu?' : 'Vratiti na „Uskoro“?', on ? 'Na početnoj će se prikazati pravila i provjera bodova čim klikneš „Objavi izmjene“.' : 'Na početnoj će pisati „uskoro“, bez iznosa i nagrada, nakon „Objavi izmjene“.', on ? 'Pokreni' : 'Vrati na Uskoro', false)) { e.target.checked = !on; return; }
     const {error} = await sb.from('lax_settings').upsert({key: 'loyalty_open', value: on});
     if (error) { e.target.checked = !on; return toast('Greška: ' + error.message); }
     drawLoySw(on); toast('Sačuvano — klikni „Objavi izmjene“ gore'); if (window.pubStatus) pubStatus();
@@ -200,6 +200,8 @@
     const L = LR, cks = (k, sel) => Object.entries(CATS).map(([c, n]) => `<label><input type="checkbox" data-lc="${k}" value="${c}" ${sel.includes(c) ? 'checked' : ''}> ${n}</label>`).join('');
     $('#lrBox').innerHTML = `
       <div><label class="l">Koliko KM za 1 bod</label><input type="number" min="0.1" step="0.5" id="lrKm" value="${L.km_per_point}"><small>1 = svaka 1 KM donosi 1 bod; 2 = svake 2 KM jedan bod</small></div>
+      <div><label class="l">Vrijednost 100 bodova (KM)</label><input type="number" min="0.5" step="0.5" id="lrK100" value="${L.km_per_100 ?? 5}" ${'km_per_100' in L ? '' : 'disabled title="pokreni sql/vjernost_km.sql"'}><small>5 = 100 bodova je 5 KM popusta na kartici (troši se i djelimično)</small></div>
+      <div><label class="l">Rođendanski poklon (bodova)</label><input type="number" min="0" step="10" id="lrB" value="${L.birthday_points ?? 200}" ${'birthday_points' in L ? '' : 'disabled title="pokreni sql/vjernost_km.sql"'}><small>Dobija uz bilo koji završen termin u mjesecu rođendana, jednom godišnje (0 = bez). Treba upisan datum rođenja.</small></div>
       <div><label class="l">Bodovi dobrodošlice</label><input type="number" min="0" step="1" id="lrW" value="${L.welcome_points}"><small>Dobija svaki novi klijent (0 = bez)</small></div>
       <div><label class="l">Bodovi se računaju od</label><input type="date" id="lrS" value="${L.start_date || ''}" ${'start_date' in L ? '' : 'disabled title="pokreni sql/vjernost_start.sql"'}><small>Za termine prije ovog datuma nema bodova; postojeći klijenti dobiju dobrodošlicu uz prvi termin od tada</small></div>
       <div><label class="l">Bodovi za preporuku</label><input type="number" min="0" step="5" id="lrR" value="${L.referral_points ?? 50}"><small>Dobiju obje: nova klijentica i ona koja ju je preporučila, kad nova završi prvi tretman (0 = bez)</small></div>
@@ -211,7 +213,8 @@
       <div class="act"><span id="lrTxt" style="color:var(--muted);font-size:13px;flex:1">${esc(lrSummary(L))}</span><button class="btn btn-gold" id="lrSave">Sačuvaj pravila bodovanja</button></div>`;
   }
   function lrSummary(L) {
-    return `Sada: ${+L.km_per_point === 1 ? '1 KM = 1 bod' : num(L.km_per_point) + ' KM = 1 bod'} · dobrodošlica +${L.welcome_points} · ` +
+    return `Sada: ${+L.km_per_point === 1 ? '1 KM = 1 bod' : num(L.km_per_point) + ' KM = 1 bod'}` + (L.km_per_100 != null ? ` · 100 bodova = ${num(L.km_per_100)} KM` : '') + ` · dobrodošlica +${L.welcome_points} · ` +
+      (+L.birthday_points > 0 ? `rođendan +${L.birthday_points} · ` : '') +
       (+L.double_mult > 1 ? `dopuna ×${num(L.double_mult)} u roku ${L.double_days} dana` : 'bez bonusa za dopunu') + (L.referral_points != null ? ` · preporuka +${L.referral_points}` : '') + ` · bodovi važe ${L.valid_months} mj.` + (L.start_date ? ` · računa se od ${L.start_date.split('-').reverse().join('.')}.` : '');
   }
   $('#lrBox').addEventListener('click', async e => {
@@ -221,6 +224,8 @@
       double_categories: ck('dbl'), excluded_categories: ck('exc'), updated_at: new Date().toISOString()};
     if ('referral_points' in LR) row.referral_points = Math.max(0, Math.round(v('#lrR')));
     if ('start_date' in LR && $('#lrS').value) row.start_date = $('#lrS').value;
+    if ('km_per_100' in LR) { row.km_per_100 = v('#lrK100'); if (!(row.km_per_100 > 0)) return toast('Vrijednost 100 bodova mora biti veća od 0'); }
+    if ('birthday_points' in LR) row.birthday_points = Math.max(0, Math.round(v('#lrB')));
     if (!(row.km_per_point > 0)) return toast('KM za 1 bod mora biti veće od 0');
     if (row.welcome_points < 0 || row.double_mult < 1 || row.double_days < 1 || row.valid_months < 1) return toast('Provjeri unesene brojeve');
     if (!await askConfirm('Promijeniti pravila bodovanja?', lrSummary(row) + '. Važi odmah za nove završene termine i nove klijente; već dodijeljeni bodovi ostaju.', 'Sačuvaj', false)) return;
@@ -232,8 +237,11 @@
     if (!LR) return toast('Pravila bodovanja nisu učitana');
     const L = LR, k = +L.km_per_point;
     const old = ls; ls = [{v: k === 1 ? '1 KM' : num(k) + ' KM', t: '= 1 bod za svaku uslugu'}];
+    if (L.km_per_100 != null) ls.push({v: num(L.km_per_100) + ' KM', t: 'na kartici za svakih 100 bodova'});
     if (+L.double_mult > 1) ls.push({v: '×' + num(L.double_mult), t: `bodova za dopunu u roku ${L.double_days} dana`});
     if (+L.welcome_points > 0) ls.push({v: '+' + L.welcome_points, t: 'bodova odmah za dobrodošlicu'});
+    if (+L.birthday_points > 0) ls.push({v: '+' + L.birthday_points, t: 'bodova u mjesecu rođendana'});
+    ls = ls.slice(0, 4);
     ls.forEach((x, j) => { x.show = old[j] ? old[j].show !== false : true; });
     drawLs(); toast('Kućice popunjene — klikni „Sačuvaj kućice“, pa Objavi izmjene');
   };

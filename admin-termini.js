@@ -12,7 +12,12 @@
   const ddmm = d => d.getDate() + '.' + (d.getMonth() + 1) + '.';
   const intl = p => { const t = String(p || '').replace(/[^\d+]/g, ''); return t.startsWith('+') ? t.slice(1) : t.startsWith('00') ? t.slice(2) : t.startsWith('0') ? '387' + t.slice(1) : t; };
   const cardUrl = c => location.origin + '/bodovi?k=' + c.token; // bez # jer ga Viber odsiječe
-  const welcomeMsg = c => `Ćao ${first(c.name)}! 💛 Dobrodošli u LAX program vjernosti. Svoje bodove i nagrade možeš pratiti ovdje: ${cardUrl(c)}`;
+  // bodovi kao novac na kartici: 100 bodova = KMV KM (Admin → ♥ Vjernost → Pravila bodovanja)
+  let KMV = 5;
+  const kmv = p => Math.round(Math.max(0, +p || 0) * KMV) / 100;
+  const kmT = v => { v = Math.round(v * 100) / 100; return (Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',')) + ' KM'; };
+  const kmc = p => kmT(kmv(p));
+  const welcomeMsg = c => `Ćao ${first(c.name)}! 💛 Dobrodošli u LAX program vjernosti. Za svaku potrošenu 1 KM dobijaš 1 bod, a svakih 100 bodova je ${kmT(KMV)} popusta na bilo koju uslugu. Stanje na svojoj kartici vidiš ovdje: ${cardUrl(c)}`;
   const sendLinks = (phone, msg) => { const n = intl(phone), t = encodeURIComponent(msg); return {v: 'viber://chat?number=%2B' + n + '&draft=' + t, w: 'https://wa.me/' + n + '?text=' + t, s: 'sms:+' + n + '?&body=' + t}; };
   // prozor "pošalji poruku" (bodovi / dobrodošlica)
   document.body.insertAdjacentHTML('beforeend', `<div class="md hide" id="snd"><div class="mdb" style="max-width:480px">
@@ -81,7 +86,8 @@
     staff = r[0].data || []; services = r[1].data || []; clients = r[2].data || []; rewards = r[3].data || [];
     drawClientDL(); drawClients(); drawBday(); loadWeb();
     // "Preporučila" se prikazuje tek kad je u adminu uključen bonus za preporuku (sql/preporuka.sql + bodovi > 0)
-    sb.from('lax_loyalty').select('referral_points').maybeSingle().then(({data, error}) => {
+    sb.from('lax_loyalty').select('*').maybeSingle().then(({data, error}) => {
+      if (!error && data && +data.km_per_100 > 0 && +data.km_per_100 !== KMV) { KMV = +data.km_per_100; drawClients(); drawDay(); }
       const on = !error && data && +data.referral_points > 0;
       document.querySelectorAll('.ref-only').forEach(el => el.classList.toggle('hide', !on));
     });
@@ -209,7 +215,7 @@
           const ln = lane[a.id] || {k: 0, n: 1}, w = 100 / ln.n;
           return `<div class="ap ${a.status}" data-ap="${a.id}" style="top:${t + 2}px;height:${h - 4}px${ln.n > 1 ? `;left:calc(${ln.k * w}% + 3px);right:auto;width:calc(${w}% - 6px)` : ''}">
             <div class="t">${hm(a.s)} – ${hm(a.e)}${a.price != null && a.price !== '' ? ` · <b class="apr">${km(a.price)}</b>` : ''}</div>
-            <div class="k"><b>${esc(c ? c.name : a.client_name || '')}</b>${sem(c)}${c ? ` <span class="pts">♥ ${c.points}</span>` : ''}</div>
+            <div class="k"><b>${esc(c ? c.name : a.client_name || '')}</b>${sem(c)}${c ? ` <span class="pts">♥ ${kmc(c.points)}</span>` : ''}</div>
             <div class="u">${esc(a.service_name)}</div>
             <div class="tags" ${h < 80 ? 'style="top:6px;bottom:auto"' : ''}>${a.needs_cabin ? '<span class="cab">KABINA</span>' : ''}${Array.isArray(a.extras) && a.extras.length ? '<span class="xt">+ DODATAK</span>' : ''}<span class="sts">${STN[a.status]}</span></div></div>`;
         }).join('') + '</div>';
@@ -295,9 +301,9 @@
     const v = $('#apmClient').value.trim(), c = findClient(v);
     $('#apmNewC').classList.toggle('hide', !v || !!c);
     if (c) {
-      const can = rewards.filter(r => r.active && r.points <= c.points).pop();
-      $('#apmPts').innerHTML = sem(c) + ` ♥ ${c.points} bodova` + (can ? ` — može iskoristiti: ${esc(can.name)}` : '');
+      $('#apmPts').innerHTML = sem(c) + ` ♥ na kartici <b>${kmc(c.points)}</b> (${Math.max(0, c.points)} bodova)`;
     } else $('#apmPts').textContent = v ? 'Novi klijent — upiši telefon ispod.' : '';
+    drawUse(c);
   }
   // jedan podsjetnik za sve termine klijentice tog dana (i kod različitih radnica)
   const reminderMsg = (a, c) => {
@@ -305,7 +311,7 @@
     const day = `${DN[f.s.getDay()].toLowerCase()} ${ddmm(f.s)}`;
     const body = L.length === 1 ? `Podsjećamo te na termin u LAX Studiju ${day} u ${hm(f.s)} (${f.service_name}).`
       : `Podsjećamo te na termine u LAX Studiju ${day}:\n` + L.map(x => `• ${hm(x.s)} ${x.service_name}`).join('\n');
-    return `Ćao ${first(c.name)}! ${body}${L.length > 1 ? '\n' : ' '}Vidimo se! 💛` + (c.token ? `\n\nTvoji bodovi (${c.points}): ${cardUrl(c)}` : '');
+    return `Ćao ${first(c.name)}! ${body}${L.length > 1 ? '\n' : ' '}Vidimo se! 💛` + (c.token ? `\n\nNa tvojoj LAX kartici: ${kmc(c.points)} — ${cardUrl(c)}` : '');
   };
   // svi zakazani termini iste klijentice istog dana
   const staffNm = id => (staff.find(x => x.id === id) || {}).name || '';
@@ -329,7 +335,7 @@
     sugL = clients.filter(c => !q || c.name.toLowerCase().includes(q) || (qd.length >= 3 && (c.phone || '').replace(/\D/g, '').includes(qd))).slice(0, 8);
     sugI = -1;
     if (!sugL.length) { sugBox.innerHTML = q ? '<div class="nw">Nema u bazi — biće dodan kao novi klijent</div>' : ''; sugBox.classList.toggle('hide', !q); return; }
-    sugBox.innerHTML = sugL.map((c, i) => `<div data-i="${i}"><b>${esc(c.name)}</b>${sem(c)}<small>${esc(c.phone || '')} · ♥ ${c.points}</small></div>`).join('');
+    sugBox.innerHTML = sugL.map((c, i) => `<div data-i="${i}"><b>${esc(c.name)}</b>${sem(c)}<small>${esc(c.phone || '')} · ♥ ${kmc(c.points)}</small></div>`).join('');
     sugBox.classList.remove('hide');
   }
   function pickSug(i) {
@@ -426,8 +432,27 @@
     const parts = [];
     if (extra) parts.push('usluge ' + km(main + extra)); else if (x) parts.push('usluga ' + km(main));
     if (x) parts.push('ostalo ' + km(x));
-    $('#apmGrand').innerHTML = (main || extra || x) ? `Ukupno <b>${km(main + extra + x)}</b>${parts.length ? '<span>' + parts.join(' · ') + '</span>' : ''}` : '';
+    const u = useKm();
+    if (u) parts.push('♥ sa kartice −' + kmT(u));
+    $('#apmGrand').innerHTML = (main || extra || x) ? `${u ? 'Za platiti' : 'Ukupno'} <b>${u ? kmT(Math.max(0, main + extra + x - u)) : km(main + extra + x)}</b>${parts.length ? '<span>' + parts.join(' · ') + '</span>' : ''}` : '';
   }
+  // ---------- ♥ iskoristi KM sa kartice (pri završetku termina) ----------
+  const useKm = () => $('#apmUse').classList.contains('hide') ? 0 : Math.max(0, Math.round((+$('#apmUseKm').value || 0) * 100) / 100);
+  function drawUse(c) {
+    const ok = cur && cur.id && cur.status !== 'zavrsen' && c && c.id === cur.client_id && kmv(c.points) > 0;
+    $('#apmUse').classList.toggle('hide', !ok);
+    if (!ok) { $('#apmUseKm').value = ''; drawGrand(); return; }
+    $('#apmUseAll').textContent = 'Sve (' + kmc(c.points) + ')';
+    $('#apmUseAll').dataset.v = kmv(c.points);
+    $('#apmUseKm').max = kmv(c.points);
+    drawGrand();
+  }
+  $('#apmUseKm').addEventListener('input', drawGrand);
+  $('#apmUseAll').onclick = () => {
+    const main = (+$('#apmPrice').value || 0) + mRows.reduce((t, m) => t + (+m.price || 0), 0) + xSum();
+    const v = Math.min(+$('#apmUseAll').dataset.v || 0, main || Infinity);
+    $('#apmUseKm').value = Math.round(v * 100) / 100; drawGrand();
+  };
   $('#apmXOpen').onclick = $('#apmXAdd').onclick = () => {
     if (xItems.length >= 12) return toast('Previše stavki');
     xItems.push({variant_id: null, name: '', price: '', qty: 1}); drawX();
@@ -531,14 +556,28 @@
     const b = e.target.closest('[data-st]'); if (!b || !cur.id) return;
     const pr = fullPrice();
     const extras = xExtras();
+    const used = b.dataset.st === 'zavrsen' ? useKm() : 0;
+    if (used) {
+      const c0 = clients.find(x => x.id === cur.client_id);
+      if (!c0 || used > kmv(c0.points) + 0.001) return toast('Na kartici je ' + (c0 ? kmc(c0.points) : '0 KM') + ' — upiši manji iznos');
+      if (!await askConfirm('Iskoristiti sa kartice?', `${c0.name} koristi ${kmT(used)} sa LAX kartice (oduzima se ${Math.ceil(Math.round(used * 100 / KMV * 1e6) / 1e6)} bodova). Za platiti: ${kmT(Math.max(0, pr - used))}.`, 'Iskoristi i završi', false)) return;
+      const rr = await sb.rpc('lax_redeem_km', {p_client: c0.id, p_km: used, p_note: cur.service_name || null});
+      if (rr.error) return toast('Greška: ' + rr.error.message);
+    }
     await sb.from('lax_appointments').update({extras, note: $('#apmNote').value.trim() || null}).eq('id', cur.id);
     const {data, error} = await sb.rpc('lax_set_status', {p_id: cur.id, p_status: b.dataset.st, p_price: pr});
     if (error) return toast('Greška: ' + error.message);
-    toast(b.dataset.st === 'zavrsen' ? (data.points ? `Završeno · +${data.points} bodova${data.double ? ' (dopuna ×' + String(+(data.mult || 2)).replace('.', ',') + ')' : ''}` : data.started === false ? 'Završeno · bodovi se računaju od početka programa vjernosti' : 'Završeno') : 'Status: ' + STN[b.dataset.st]);
+    const got = (data.points || 0) + (data.birthday || 0);
+    toast(b.dataset.st === 'zavrsen' ? (got ? `Završeno · +${data.points} bodova${data.double ? ' (dopuna ×' + String(+(data.mult || 2)).replace('.', ',') + ')' : ''}${data.birthday ? ' · 🎂 +' + data.birthday + ' rođendanski poklon' : ''}` : data.started === false ? 'Završeno · bodovi se računaju od početka programa vjernosti' : 'Završeno') + (used ? ' · iskorišteno ' + kmT(used) : '') : 'Status: ' + STN[b.dataset.st]);
     const done = cur; closeAp(); await reloadClients(); loadWeek();
     const c = clients.find(x => x.id === done.client_id);
-    if (b.dataset.st === 'zavrsen' && data.points > 0 && c && c.phone)
-      offerSend('Pošalji bodove klijentu', c, `Hvala ${first(c.name)}! 💛 Za današnji tretman dobijaš +${data.points} bodova${data.double ? ' (dopuna na vrijeme ×' + String(+(data.mult || 2)).replace('.', ',') + ')' : ''}. Sada imaš ${c.points} bodova.\n\nSvoje bodove i nagrade vidiš ovdje: ${cardUrl(c)}`, true);
+    if (b.dataset.st === 'zavrsen' && (got > 0 || used) && c && c.phone) {
+      const lines = [];
+      if (data.points) lines.push(`♥ +${data.points} bodova za današnji tretman${data.double ? ' (dopuna na vrijeme ×' + String(+(data.mult || 2)).replace('.', ',') + ')' : ''}`);
+      if (data.birthday) lines.push(`🎂 +${data.birthday} bodova rođendanski poklon — sretan rođendan!`);
+      if (used) lines.push(`✓ iskorišteno ${kmT(used)} sa kartice`);
+      offerSend('Pošalji stanje kartice klijentu', c, `Hvala ${first(c.name)}! 💛\n${lines.join('\n')}\n\nNa tvojoj LAX kartici sada je ${kmc(c.points)} (${Math.max(0, c.points)} bodova).\nStanje vidiš ovdje: ${cardUrl(c)}`, true);
+    }
   });
   $('#apmDel').onclick = async () => {
     if (!cur.id) return;
@@ -557,7 +596,7 @@
     if (!$('#clList')) return;
     const q = ($('#clQ').value || '').trim().toLowerCase(), L = clients.filter(c => !q || c.name.toLowerCase().includes(q) || (c.phone || '').replace(/\D/g, '').includes(q.replace(/\D/g, '') || '§'));
     $('#clList').innerHTML = L.length ? `<div class="clh"><span>Ime</span><span>Telefon</span><span>Bodovi</span><span>Zadnja posjeta</span><span></span></div>` + L.map(c => `<div class="card clrow" data-cl="${c.id}">
-      <b>${esc(c.name)}${sem(c)}</b><span>${esc(c.phone || '—')}</span><span class="pts">♥ ${c.points}</span><span>${c.last_visit ? dmy(c.last_visit) : '—'}</span><button class="btn">Otvori</button></div>`).join('')
+      <b>${esc(c.name)}${sem(c)}</b><span>${esc(c.phone || '—')}</span><span class="pts">♥ ${kmc(c.points)}</span><span>${c.last_visit ? dmy(c.last_visit) : '—'}</span><button class="btn">Otvori</button></div>`).join('')
       : '<div class="card" style="text-align:center;color:var(--muted)">' + (clients.length ? 'Nema rezultata.' : 'Još nema klijenata. Dodaju se ovdje ili automatski pri zakazivanju termina.') + '</div>';
   }
   $('#clQ').addEventListener('input', drawClients);
@@ -585,8 +624,8 @@
   }
   async function drawClPts() {
     const c = clients.find(x => x.id === cc.id) || cc;
-    $('#clmBal').textContent = c.points;
-    $('#clmRw').innerHTML = rewards.filter(r => r.active).map(r => `<button class="btn ${r.points <= c.points ? 'btn-gold' : ''}" data-rw="${r.id}" ${r.points <= c.points ? '' : 'disabled'}>${esc(r.name)} · ${r.points}</button>`).join('') || '<small>Nema nagrada.</small>';
+    $('#clmBal').textContent = kmc(c.points); $('#clmBalP').textContent = Math.max(0, c.points) + ' bodova';
+    $('#clmUseKm').value = ''; $('#clmUseKm').max = kmv(c.points); $('#clmUseBtn').disabled = !(kmv(c.points) > 0);
     const url = cardUrl(c), msg = welcomeMsg(c);
     $('#clmLink').textContent = url;
     $('#clmViber').href = c.phone ? 'viber://chat?number=%2B' + intl(c.phone) + '&draft=' + encodeURIComponent(msg) : '#';
@@ -613,13 +652,16 @@
     await reloadClients(); const c = clients.find(x => x.id === r.data.id); openCl(c); drawDay();
     if (wasNew && c && c.phone) offerSend('Pošalji link dobrodošlice', c, welcomeMsg(c), true);
   };
-  $('#clmRw').addEventListener('click', async e => {
-    const b = e.target.closest('[data-rw]'); if (!b) return; const r = rewards.find(x => x.id === b.dataset.rw);
-    if (!await askConfirm('Iskoristiti nagradu?', `${cc.name} koristi nagradu „${r.name}“. Oduzima se ${r.points} bodova.`, 'Iskoristi', false)) return;
-    const {error} = await sb.rpc('lax_redeem', {p_client: cc.id, p_reward: r.id});
+  $('#clmUseBtn').onclick = async () => {
+    const c = clients.find(x => x.id === cc.id) || cc, v = Math.round((+$('#clmUseKm').value || 0) * 100) / 100;
+    if (!(v > 0)) return toast('Upiši iznos u KM');
+    if (v > kmv(c.points) + 0.001) return toast('Na kartici je ' + kmc(c.points));
+    if (!await askConfirm('Iskoristiti sa kartice?', `${cc.name} koristi ${kmT(v)} sa LAX kartice. Ostaje ${kmT(Math.max(0, kmv(c.points) - v))}.`, 'Iskoristi', false)) return;
+    const {error} = await sb.rpc('lax_redeem_km', {p_client: cc.id, p_km: v, p_note: $('#clmUseWhy').value.trim() || null});
     if (error) return toast('Greška: ' + error.message);
-    toast('Nagrada iskorištena'); await reloadClients(); drawClPts(); drawDay();
-  });
+    $('#clmUseWhy').value = '';
+    toast('Iskorišteno ' + kmT(v)); await reloadClients(); drawClPts(); drawDay();
+  };
   $('#clmAdd').onclick = async () => {
     const d = parseInt($('#clmDelta').value), why = $('#clmWhy').value.trim();
     if (!d) return toast('Upiši broj bodova (npr. 50 ili -50)');

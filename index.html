@@ -421,7 +421,7 @@ nav.main a.lp i{position:absolute;top:-6px;right:-4px;font-style:normal;backgrou
 .lcard .nx{font-size:13.5px;color:#e6dccf}.lcard .nx b{color:#fff;font-weight:500}
 .lcard .heart{position:absolute;right:26px;top:26px;color:#e07b98;font-size:22px}
 @media(max-width:960px){.loy{grid-template-columns:1fr;padding:44px 32px;gap:36px}.lcard{max-width:420px;transform:rotate(-2deg)}}
-@media(max-width:600px){.loy{padding:34px 22px;border-radius:22px}.loy .steps{gap:8px}.loy .stp{padding:14px 10px}.loy .stp b{font-size:24px}.loy .stp span{font-size:12px}.promo{font-size:13px}.promo .wrap{gap:8px;flex-wrap:nowrap}.promo .lg{display:none}}
+@media(max-width:600px){.loy #lSteps{grid-template-columns:repeat(2,1fr)!important}.loy{padding:34px 22px;border-radius:22px}.loy .steps{gap:8px}.loy .stp{padding:14px 10px}.loy .stp b{font-size:24px}.loy .stp span{font-size:12px}.promo{font-size:13px}.promo .wrap{gap:8px;flex-wrap:nowrap}.promo .lg{display:none}}
 [hidden]{display:none!important}
 </style>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
@@ -429,7 +429,7 @@ nav.main a.lp i{position:absolute;top:-6px;right:-4px;font-style:normal;backgrou
 </head>
 <body>
 
-<a class="promo" href="#vjernost"><div class="wrap"><span class="nw"><span class="open-only">NOVO</span><span class="soon-only">OD 1.1.</span></span><span><b>Program vjernosti</b><span class="lg open-only"> — za svaki tretman skupljate bodove i birate nagradu</span><span class="lg soon-only"> — od 1.1.2027. bodovi za svaki tretman i tretmani na poklon</span></span><span class="go">Saznajte više →</span></div></a>
+<a class="promo" href="#vjernost"><div class="wrap"><span class="nw"><span class="open-only">NOVO</span><span class="soon-only">OD 1.1.</span></span><span><b>Program vjernosti</b><span class="lg open-only"> — bodovi za svaki tretman, a 100 bodova = 5 KM na vašoj kartici</span><span class="lg soon-only"> — od 1.1.2027. bodovi za svaki tretman: 100 bodova = 5 KM na kartici</span></span><span class="go">Saznajte više →</span></div></a>
 <div class="topbar" id="topbar" role="status"><div class="wrap"><span class="dot"></span><span id="tbText">Radno vrijeme: pon–sri 12–19 · čet–pet 09–16 · sub 09–15 · nedjeljom ne radimo</span></div></div>
 <header id="top">
   <div class="wrap hdr">
@@ -577,17 +577,18 @@ nav.main a.lp i{position:absolute;top:-6px;right:-4px;font-style:normal;backgrou
       <div>
         <div class="eyebrow"><span class="open-only">Program vjernosti · novo</span><span class="soon-only">LAX program vjernosti</span></div>
         <h2><span class="lsw soon-only">Od 1.1.2027.<br></span>Vaša ljepota <em>se isplati</em></h2>
-        <p class="open-only">Za svaki tretman u LAX Studiju skupljate bodove, a bodove mijenjate za tretmane na poklon.</p>
-        <p class="soon-only">Od 1. januara 2027. svaka posjeta vam se vraća kroz bodove i tretmane na poklon. Prijavite se već sada i budite spremni od prvog dana.</p>
+        <p class="open-only">Za svaki tretman u LAX Studiju skupljate bodove, a bodovi su novac na vašoj kartici: svakih 100 bodova je 5 KM popusta na bilo koju uslugu. Možete iskoristiti i samo dio.</p>
+        <p class="soon-only">Od 1. januara 2027. svaka posjeta vam se vraća: bodovi su novac na vašoj kartici, a 100 bodova je 5 KM popusta na bilo koju uslugu. Prijavite se već sada i budite spremni od prvog dana.</p>
         <div class="steps soon-only lsoon">
           <div class="stp"><b>✦</b><span>Bodovi za svaki tretman</span></div>
-          <div class="stp"><b>↻</b><span>Bonus za redovne posjete</span></div>
-          <div class="stp"><b>🎁</b><span>Tretmani na poklon</span></div>
+          <div class="stp"><b>🎂</b><span>Rođendanski poklon</span></div>
+          <div class="stp"><b>♥</b><span>100 bodova = 5 KM popusta</span></div>
         </div>
-        <div class="steps open-only" id="lSteps">
+        <div class="steps open-only" id="lSteps" style="grid-template-columns:repeat(4,1fr)">
           <div class="stp"><b>1 KM</b><span>= 1 bod za svaku uslugu</span></div>
-          <div class="stp"><b>×2</b><span>duplo bodova za dopunu na vrijeme</span></div>
+          <div class="stp"><b>5 KM</b><span>na kartici za svakih 100 bodova</span></div>
           <div class="stp"><b>+20</b><span>bodova odmah za dobrodošlicu</span></div>
+          <div class="stp"><b>+200</b><span>bodova u mjesecu rođendana</span></div>
         </div>
         <div class="rw open-only" id="rwList" hidden></div>
         <div class="lbtns">
@@ -600,9 +601,9 @@ nav.main a.lp i{position:absolute;top:-6px;right:-4px;font-style:normal;backgrou
         <span class="heart">♥</span>
         <div class="hd"><img src="/logo.png" alt=""><span><b>LAX Studio</b><small>Program vjernosti</small></span></div>
         <div class="hi">Ćao, Sanja</div>
-        <div class="pts">340<small>bodova</small></div>
+        <div class="pts">17<small>KM</small></div>
         <div class="bar"><i id="lcBar"></i></div>
-        <div class="nx open-only" id="lcNx">Za svaki tretman skupljaš bodove.</div>
+        <div class="nx open-only" id="lcNx">340 bodova · još 60 do sljedećih 5 KM</div>
         <div class="nx soon-only">Vaša kartica vjernosti kreće 1.1.2027. ✨</div>
         <span class="lstamp soon-only">Od 1.1.2027.</span>
       </div>
@@ -864,18 +865,8 @@ async function loadNews(){
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 }
 window.addEventListener('DOMContentLoaded',loadNews);
-// --- Nagrade programa vjernosti (aktivne iz admina → Radnici → Nagrade) ---
-async function loadRewards(){
-  const sb=window.laxClient&&laxClient(); if(!sb) return;
-  const {data,error}=await sb.from('lax_rewards').select('name,points').eq('active',true).order('points');
-  if(error||!data||!data.length) return;
-  const el=document.getElementById('rwList');
-  el.innerHTML=data.map(r=>`<span><b>${escH(r.points)}</b>${escH(r.name)}</span>`).join(''); el.hidden=false;
-  const P=340, nx=data.find(r=>r.points>P), pv=[...data].reverse().find(r=>r.points<=P);
-  const lo=pv?pv.points:0, hi=nx?nx.points:P;
-  document.getElementById('lcBar').style.width=(nx?Math.round((P-lo)/(hi-lo)*100):100)+'%';
-  document.getElementById('lcNx').innerHTML=nx?`Do nagrade <b>${escH(nx.name.split(/ ili | \+ |,/)[0])}</b> fali ti još <b>${nx.points-P}</b> bodova.`:'Imaš dovoljno bodova za nagradu! 🎁';
-}
+// --- Primjer kartice: bodovi kao KM (stari katalog nagrada se više ne prikazuje) ---
+function loadRewards(){ const b=document.getElementById('lcBar'); if(b) b.style.width='40%'; }
 window.addEventListener('DOMContentLoaded',loadRewards);
 // --- Pravila programa vjernosti (kućice; Admin → Radnici → Pravila na početnoj, kroz objavu) ---
 async function loadSteps(){

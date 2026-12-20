@@ -123,7 +123,7 @@
     const miss = cl.filter(c => (c.missed || 0) >= 2).sort((a, b) => b.missed - a.missed).slice(0, 20);
     const ago = d => Math.round((Date.now() - new Date(d)) / 864e5) + ' dana';
     const sem = c => c && c.done_ok != null ? `<span class="sem"><i class="g">${c.done_ok}</i><i class="y">${c.done_moved}</i><i class="r">${c.missed}</i></span>` : '';
-    return {kpi: [['Klijenata sa dolaskom', Object.keys(T).length, 'u ovom periodu', 1], ['Novi klijenti', nov.length, 'ukupno u bazi ' + cl.length], ['Bodovi podijeljeni', given, ''], ['Bodovi iskorišteni', used, 'za nagrade'], ['Bodova kod klijenata', sum(cl, c => c.points), 'trenutno stanje']],
+    return {kpi: [['Klijenata sa dolaskom', Object.keys(T).length, 'u ovom periodu', 1], ['Novi klijenti', nov.length, 'ukupno u bazi ' + cl.length], ['Bodovi podijeljeni', given, ''], ['Bodovi iskorišteni', used, 'popust sa kartice'], ['Bodova kod klijenata', sum(cl, c => c.points), 'trenutno stanje']],
       blocks: [{title: 'Top klijenti po potrošnji', head: ['Klijent', 'Dolazaka', 'Potrošeno', 'Bodovi sada'], num: [1, 2, 3],
           rows: top.map(t => [esc(t.c ? t.c.name : t.n || '—') + sem(t.c), t.k, km(t.p), t.c ? t.c.points : '–']), raw: true, csv: top.map(t => [t.c ? t.c.name : t.n || '', t.k, t.p, t.c ? t.c.points : ''])},
         {title: 'Dugo nisu dolazili (više od 60 dana)', head: ['Klijent', 'Telefon', 'Zadnji dolazak', 'Prije', 'Bodovi'], num: [4],

@@ -66,23 +66,26 @@ footer .dnd,.dndw .dnd{display:inline-flex;align-items:center;gap:6px;margin-top
   if (error || !data) { if (!fromUrl) { try { localStorage.removeItem('lax_card'); } catch (e) {} return none(); } return bad(); }
   try { localStorage.setItem('lax_card', tok); } catch (e) {}
   if (fromUrl) history.replaceState(null, '', '/bodovi');
-  const howTxt = r => { r = r || {}; const k = +(r.km_per_point || 1), m = +(r.double_mult || 2), f = x => String(x).replace('.', ',');
-    return (k === 1 ? 'Za svaku potrošenu 1 KM dobijaš 1 bod.' : `Za svakih ${f(k)} KM dobijaš 1 bod.`) +
-      (m > 1 ? (m === 2 ? ' Dopuna na vrijeme donosi duplo bodova.' : ` Dopuna na vrijeme donosi ×${f(m)} bodova.`) : ''); };
-  const p = Math.max(0, data.points), R = data.rewards || [];
-  const nx = R.find(r => r.points > p), prev = [...R].reverse().find(r => r.points <= p);
-  const pct = nx ? Math.round(p / nx.points * 100) : 100;
+  const R = data.rules || {}, V = +(R.km_per_100 || 5), f = x => String(x).replace('.', ',');
+  const kmT = v => { v = Math.round(v * 100) / 100; return (Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',')) + ' KM'; };
+  const p = Math.max(0, data.points), km = data.km != null ? +data.km : p * V / 100;
+  const toNext = 100 - (p % 100), pct = p % 100;
+  const k = +(R.km_per_point || 1), m = +(R.double_mult || 1), bd = +(R.birthday_points || 0);
+  const how = (k === 1 ? 'Za svaku potrošenu 1 KM dobijaš 1 bod.' : `Za svakih ${f(k)} KM dobijaš 1 bod.`) +
+    ` Svakih 100 bodova je ${kmT(V)} popusta na bilo koju uslugu — možeš iskoristiti i samo dio.` +
+    (m > 1 ? ` Dopuna na vrijeme donosi ×${f(m)} bodova.` : '') +
+    (bd > 0 ? ` U mjesecu rođendana uz termin dobijaš +${bd} bodova na poklon.` : '');
   const vd = data.valid_until ? new Date(data.valid_until) : null, vu = vd ? vd.getDate() + '.' + (vd.getMonth() + 1) + '.' + vd.getFullYear() : '';
   el.className = ''; el.style.width = '100%'; el.style.display = 'flex'; el.style.flexDirection = 'column'; el.style.alignItems = 'center';
   el.innerHTML = `<div class="card">
-      <p class="hi">Ćao, ${esc(data.name)}</p><div class="sub">Tvoji bodovi</div>
-      <div class="pts">${p}<small>bodova</small></div>
+      <p class="hi">Ćao, ${esc(data.name)}</p><div class="sub">Na tvojoj kartici</div>
+      <div class="pts">${esc(kmT(km).replace(' KM', ''))}<small>KM</small></div>
+      <div class="next" style="margin-top:2px">${p} bodova</div>
       <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="next">${nx ? `Do nagrade <b>${esc(nx.name)}</b> fali ti još <b>${nx.points - p}</b> bodova.` : 'Možeš iskoristiti bilo koju nagradu!'}${prev && nx ? `<br>Već možeš uzeti: <b>${esc(prev.name)}</b>` : ''}</div>
+      <div class="next">Još <b>${toNext}</b> bodova do sljedećih <b>${esc(kmT(V))}</b>.</div>
       ${vu ? `<div class="valid">Bodovi važe do ${vu}. Svaka posjeta produžava rok.</div>` : ''}
     </div>
-    <div class="rw"><h2>Nagrade</h2>${R.map(r => `<div class="r ${r.points <= p ? 'ok' : ''}"><span class="n" style="color:inherit;font-size:15px;margin:0">${esc(r.name)}</span><span>${r.points} bodova</span></div>`).join('')}</div>
-    <p class="how">${howTxt(data.rules)} Nagradu iskoristiš u salonu, samo nam reci prije tretmana.</p>
+    <p class="how">${esc(how)} Iznos sa kartice iskoristiš u salonu — samo reci prije plaćanja.</p>
     <a class="btn" href="#" data-book>Zakažite termin</a>`;
 })();
 </script>
