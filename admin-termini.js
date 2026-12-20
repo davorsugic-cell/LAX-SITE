@@ -284,6 +284,7 @@
     $('#apmSt').textContent = a ? STN[a.status] : ''; $('#apmSt').className = 'stb ' + (a ? a.status : '');
     $('#apmStatus').querySelectorAll('[data-st]').forEach(b => b.classList.toggle('hide', a && b.dataset.st === a.status));
     clientInfo(); remindLink();
+    mRows = []; drawRows();
     $('#apm').classList.remove('hide');
   }
   const closeAp = () => $('#apm').classList.add('hide');
@@ -352,6 +353,53 @@
     $('#apmMin').value = s.duration_min || 60; durHint();
     $('#apmPrice').value = (+s.price || 0) + xSum(); xOtherBase = $('#apmXOther').checked ? +$('#apmPrice').value : null; checkX();
   };
+  // ---------- više usluga u jednom prozoru ----------
+  let mRows = [];
+  const mainEnd = () => { try { return new Date(formStart().getTime() + (+$('#apmMin').value || 0) * 60000); } catch (e) { return null; } };
+  const tStr = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+  function chainRows() { // automatski redom, osim redova kojima je početak ručno mijenjan
+    let t = mainEnd(); if (!t || isNaN(t)) return;
+    mRows.forEach(m => { if (!m.manual) m.start = new Date(t); t = new Date(m.start.getTime() + m.min * 60000); });
+  }
+  function rowSvcOpts(sel) {
+    const g = {}; services.filter(s => s.active || s.id === sel).forEach(s => (g[s.category] = g[s.category] || []).push(s));
+    return '<option value="">— izaberi uslugu —</option>' + Object.keys(SCN).filter(k => g[k]).map(k => `<optgroup label="${esc(SCN[k])}">` +
+      g[k].map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${esc(s.name)}</option>`).join('') + '</optgroup>').join('');
+  }
+  function drawRows() {
+    chainRows();
+    const main = $('#apmStaff').value, stOpts = sel => staff.filter(x => x.active || x.id === sel).map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+    $('#apmRows').innerHTML = mRows.length ? '<div class="mrh"><span></span><span>Dodatna usluga</span><span>Radnik/ca</span><span>Početak</span><span>Min</span><span>KM</span><span></span></div>' +
+      mRows.map((m, i) => `<div class="mr"><span class="no ${m.staff !== main ? 'ot' : ''}">${i + 2}</span>
+        <select class="sv" data-mr="${i}" data-k="svc">${rowSvcOpts(m.svc)}</select>
+        <select data-mr="${i}" data-k="staff">${stOpts(m.staff)}</select>
+        <input type="time" step="300" data-mr="${i}" data-k="start" value="${tStr(m.start)}">
+        <input type="number" step="5" min="5" data-mr="${i}" data-k="min" value="${m.min}">
+        <input type="number" step="0.5" data-mr="${i}" data-k="price" value="${m.price ?? ''}">
+        <button class="rm" type="button" data-mx="${i}" title="Ukloni">🗑</button></div>`).join('') : '';
+    const mainS = services.find(x => x.id === $('#apmSvc').value);
+    const all = [{min: +$('#apmMin').value || 0, price: $('#apmPrice').value}].concat(mRows);
+    const tot = all.reduce((t, m) => t + (+m.price || 0), 0), end = mRows.length ? new Date(mRows[mRows.length - 1].start.getTime() + mRows[mRows.length - 1].min * 60000) : null;
+    $('#apmTot').innerHTML = mRows.length ? `Ukupno: <b>${km(tot)}</b> · ${all.length} usluge · završava u ${tStr(end)}` : '';
+    $('#apmAddRow').textContent = mRows.length ? '＋ Dodaj još uslugu' : '＋ Dodaj uslugu (ista klijentica)';
+  }
+  $('#apmAddRow').onclick = () => {
+    if (mRows.length >= 5) return toast('Najviše 6 usluga u jednoj posjeti');
+    const last = mRows[mRows.length - 1];
+    mRows.push({svc: '', staff: last ? last.staff : $('#apmStaff').value, start: mainEnd() || new Date(), min: 30, price: '', manual: false});
+    drawRows(); const sel = $('#apmRows').querySelectorAll('select.sv'); if (sel.length) sel[sel.length - 1].focus();
+  };
+  $('#apmRows').addEventListener('change', e => {
+    const t = e.target, i = t.dataset.mr; if (i == null) return; const m = mRows[+i], k = t.dataset.k;
+    if (k === 'svc') { m.svc = t.value; const sv = services.find(x => x.id === t.value); if (sv) { m.min = sv.duration_min || 60; m.price = +sv.price || ''; } }
+    else if (k === 'staff') m.staff = t.value;
+    else if (k === 'start') { const [h, mi] = t.value.split(':').map(Number); const d = new Date(m.start); d.setHours(h, mi, 0, 0); m.start = d; m.manual = true; }
+    else if (k === 'min') m.min = Math.max(5, +t.value || 5);
+    else if (k === 'price') m.price = t.value;
+    drawRows();
+  });
+  $('#apmRows').addEventListener('click', e => { const b = e.target.closest('[data-mx]'); if (!b) return; mRows.splice(+b.dataset.mx, 1); drawRows(); });
+  ['#apmTime', '#apmMin', '#apmDate', '#apmPrice', '#apmStaff', '#apmSvc'].forEach(id => $(id).addEventListener('change', () => { if (mRows.length) drawRows(); }));
   // trajanje iz cjenovnika
   function durHint() {
     const s = services.find(x => x.id === $('#apmSvc').value);
@@ -383,15 +431,14 @@
       else if (!changed) msg = 'Promijeni cijenu (dodaj iznos za ono što je dodano).';
       else if (!note) msg = 'U napomenu upiši šta je dodano.';
     }
-    $('#apmXHint').textContent = msg; $('#apmSave').disabled = $('#apmNext').disabled = !!msg;
+    $('#apmXHint').textContent = msg; $('#apmSave').disabled = !!msg;
     $('#apmStatus').querySelectorAll('[data-st="zavrsen"]').forEach(b => b.disabled = !!msg);
   }
   $('#apmPrice').addEventListener('input', checkX); $('#apmNote').addEventListener('input', checkX);
   function formStart() { const [y, mo, d] = $('#apmDate').value.split('-').map(Number), [h, mi] = $('#apmTime').value.split(':').map(Number); return new Date(y, mo - 1, d, h, mi); }
 
   $('#apmSave').onclick = () => saveAp();
-  $('#apmNext').onclick = () => saveAp(null, true);
-  async function saveAp(startOverride, next) {
+  async function saveAp(startOverride) {
     const btn = $('#apmSave'); btn.disabled = true;
     try {
       let c = findClient($('#apmClient').value);
@@ -435,14 +482,25 @@
       const xu = await sb.from('lax_appointments').update({extras}).eq('id', data);
       if (xu.error && (extras.length || (cur.extras && cur.extras.length))) toast('Termin sačuvan, ali dodaci nisu (pokreni sql/dodaci.sql)');
       else toast(cur.id ? 'Termin izmijenjen' : 'Termin zakazan');
-      closeAp(); await loadWeek();
-      if (next) {
-        // nova usluga za istu klijenticu, odmah poslije ove; radnica se može promijeniti
-        openAp(null, {staff: $('#apmStaff').value, start: endT});
-        if (c) { $('#apmClient').value = c.name + (c.phone ? ' · ' + c.phone : ''); clientInfo(); }
-        $('#apmT').textContent = 'Sljedeća usluga · ' + (c ? first(c.name) : '');
-        return;
+      // dodatne usluge iz istog prozora (ista klijentica, ista ili druga radnica)
+      if (mRows.length) {
+        cur.id = data; // glavni termin je sačuvan — ponovno "Sačuvaj" ga samo mijenja
+        const busyNow = appts.filter(x => live(x));
+        while (mRows.length) {
+          const m = mRows[0], ms = services.find(x => x.id === m.svc), mE = new Date(m.start.getTime() + m.min * 60000), n = mRows.length;
+          const fail = msg => { $('#apmWarn').innerHTML = `<b>Glavna usluga je sačuvana.</b> Dodatna usluga „${esc(ms ? ms.name : '?')}” nije: ${esc(msg)} — ispravi pa klikni Sačuvaj.`; $('#apmWarn').classList.remove('hide'); drawRows(); loadWeek(); };
+          if (!ms) return fail('izaberi uslugu');
+          const hh2 = HOURS[m.start.getDay()];
+          if (!hh2 || m.start.getHours() < hh2[0] || mE.getHours() * 60 + mE.getMinutes() > hh2[1] * 60 || dkey(mE) !== dkey(m.start)) return fail(`mora biti u radnom vremenu (${pad(hh2 ? hh2[0] : 0)}:00 – ${pad(hh2 ? hh2[1] : 0)}:00)`);
+          if (c) { const ov = busyNow.find(x => x.client_id === c.id && x.s < mE && x.e > m.start && x.id !== data);
+            if (ov && !confirm(`${c.name} već ima termin ${hm(ov.s)}–${hm(ov.e)} (${ov.service_name}, ${staffNm(ov.staff_id)}) koji se preklapa s uslugom „${ms.name}”.\n\nSvejedno sačuvati?`)) return fail('preklapa se s drugim terminom'); }
+          const rr = await sb.rpc('lax_save_appointment', {p_id: null, p_client: c ? c.id : null, p_staff: m.staff, p_service: m.svc, p_service_name: null,
+            p_starts: m.start.toISOString(), p_minutes: m.min, p_price: m.price === '' || m.price == null ? null : +m.price, p_note: $('#apmNote').value});
+          if (rr.error) return fail(rr.error.message.replace(/^KABINE: /, ''));
+          mRows.shift();
+        }
       }
+      closeAp(); await loadWeek();
       if (pendingWelcome && c && c.id === pendingWelcome) { pendingWelcome = null; offerSend('Novi klijent — pošalji link dobrodošlice', c, welcomeMsg(c), true); }
     } catch (err) { $('#apmWarn').innerHTML = '<b>' + esc(err.message || err) + '</b>'; $('#apmWarn').classList.remove('hide'); }
     finally { btn.disabled = false; }

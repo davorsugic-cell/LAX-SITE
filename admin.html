@@ -194,6 +194,14 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
 .s-ok{background:var(--green)!important;border-color:var(--green)!important;color:#fff}
 .stb{font-size:11px;letter-spacing:.06em;border-radius:20px;padding:3px 10px;background:#f5e9d4;color:#8a6630}.stb.zavrsen{background:#e0efe3;color:var(--green)}.stb.nije_dosla,.stb.otkazan{background:#f3dddc;color:var(--red)}.stb:empty{display:none}
 .mact{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.mrows{margin:0 0 12px}.mrows .mrh,.mrows .mr{display:grid;grid-template-columns:22px minmax(0,2.2fr) minmax(0,1.3fr) 92px 64px 64px 30px;gap:6px;align-items:center}
+.mrows .mrh{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:2px 0 4px}
+.mrows .mr{padding:6px 0;border-top:1px solid var(--line)}.mrows .mr select,.mrows .mr input{padding:8px 8px;font-size:13px;min-width:0}
+.mrows .no{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;background:rgba(201,164,103,.18);color:var(--gold-dk,#8a6630)}
+.mrows .no.ot{background:rgba(120,140,200,.18);color:#4a5a8a}.mrows .rm{padding:6px 0;min-width:0;border:0;background:none;font-size:15px;cursor:pointer;color:var(--muted)}
+.mrows .mrf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap}.mrows .mrf .btn{padding:8px 14px;font-size:12px}
+.mrows #apmTot{font-size:13px;color:var(--muted)}.mrows #apmTot b{color:var(--ink);font-weight:500}
+@media(max-width:640px){.mrows .mrh{display:none}.mrows .mr{grid-template-columns:22px 1fr 1fr 1fr}.mrows .mr>:nth-child(2){grid-column:2/5}.mrows .mr>:nth-child(3){grid-column:2/3;grid-row:2}.mrows .mr>:nth-child(4){grid-column:3/4;grid-row:2}.mrows .mr>:nth-child(5){grid-column:4/5;grid-row:2}.mrows .mr>:nth-child(6){grid-column:2/3;grid-row:3}.mrows .mr>:nth-child(7){grid-column:4/5;grid-row:3;justify-self:end}}
 .xbox{border:1px solid var(--line);border-radius:18px;background:#fff;padding:14px 16px;margin-bottom:14px}
 .xbox h3{margin:0 0 8px;font-size:15px;font-weight:500;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
 .xbox h3 small{font-weight:300;color:var(--muted)}
@@ -407,6 +415,8 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
   <div class="row2"><div class="f"><label class="l">Radnik/ca</label><select id="apmStaff"></select></div><div class="f"><label class="l">Datum</label><input type="date" id="apmDate"></div></div>
   <div class="row3"><div class="f"><label class="l">Početak</label><input type="time" id="apmTime" step="900"></div><div class="f"><label class="l">Trajanje (min)</label><input type="number" id="apmMin" step="5"></div><div class="f"><label class="l">Cijena KM</label><input type="number" id="apmPrice" step="0.5"></div></div>
   <div class="pt" id="apmDurHint" style="color:var(--muted);margin:-4px 0 8px"></div>
+  <div class="mrows" id="apmMore"><div id="apmRows"></div>
+    <div class="mrf"><button class="btn" id="apmAddRow" type="button">＋ Dodaj uslugu</button><span id="apmTot"></span></div></div>
   <div class="xbox">
     <label class="l">Dodaci uz uslugu</label>
     <div id="apmXList"></div>
@@ -417,7 +427,7 @@ nav.tabs button.hasnew{border-color:#e9a9a9;background:#fdf0ef;color:#a12828}
   <div class="f"><label class="l">Napomena</label><input id="apmNote"></div>
   <div class="warn hide" id="apmWarn"></div>
   <div class="stbtns hide" id="apmStatus"><span>Status:</span><button class="btn s-ok" data-st="zavrsen">✓ Završen</button><button class="btn" data-st="nije_dosla">Nije došla</button><button class="btn" data-st="otkazan">Otkazan</button><button class="btn" data-st="zakazan">Vrati na zakazan</button></div>
-  <div class="mact"><button class="btn btn-red hide" id="apmDel">Obriši</button><span class="hide rmd" id="apmRemind">Podsjetnik: <a class="btn" id="apmRV" target="_blank">Viber</a><a class="btn" id="apmRW" target="_blank" rel="noopener">WhatsApp</a><a class="btn" id="apmRS">SMS</a></span><span style="flex:1"></span><button class="btn" id="apmCancel">Odustani</button><button class="btn" id="apmNext" title="Sačuvaj pa odmah zakaži sljedeću uslugu istoj klijentici">＋ Sljedeća usluga</button><button class="btn btn-gold" id="apmSave">Sačuvaj</button></div>
+  <div class="mact"><button class="btn btn-red hide" id="apmDel">Obriši</button><span class="hide rmd" id="apmRemind">Podsjetnik: <a class="btn" id="apmRV" target="_blank">Viber</a><a class="btn" id="apmRW" target="_blank" rel="noopener">WhatsApp</a><a class="btn" id="apmRS">SMS</a></span><span style="flex:1"></span><button class="btn" id="apmCancel">Odustani</button><button class="btn btn-gold" id="apmSave">Sačuvaj</button></div>
 </div></div>
 <div class="md hide" id="clm"><div class="mdb">
   <div class="mdh"><h3 id="clmT">Klijent</h3><button class="x" id="clmX">×</button></div>
