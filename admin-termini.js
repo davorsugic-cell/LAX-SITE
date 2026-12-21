@@ -13,11 +13,14 @@
   const intl = p => { const t = String(p || '').replace(/[^\d+]/g, ''); return t.startsWith('+') ? t.slice(1) : t.startsWith('00') ? t.slice(2) : t.startsWith('0') ? '387' + t.slice(1) : t; };
   const cardUrl = c => location.origin + '/bodovi?k=' + c.token; // bez # jer ga Viber odsiječe
   // bodovi kao novac na kartici: 100 bodova = KMV KM (Admin → ♥ Vjernost → Pravila bodovanja)
-  let KMV = 5;
+  let KMV = 5, START = '2027-01-01', START_TXT = '01.01.2027';
+  const loyStarted = () => new Date().toISOString().slice(0, 10) >= START;
+  // Viber/WhatsApp ponekad odsijeku dugu poruku — zato se cijela poruka kopira pri kliku
+  const copyMsg = t => { try { navigator.clipboard.writeText(t); toast('Poruka je kopirana — ako se ne vidi cijela, obriši i zalijepi (Ctrl+V)'); } catch (e) {} };
   const kmv = p => Math.round(Math.max(0, +p || 0) * KMV) / 100;
   const kmT = v => { v = Math.round(v * 100) / 100; return (Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',')) + ' KM'; };
   const kmc = p => kmT(kmv(p));
-  const welcomeMsg = c => `Ćao ${first(c.name)}! 💛 Dobrodošli u LAX program vjernosti. Za svaku potrošenu 1 KM dobijaš 1 bod, a svakih 100 bodova je ${kmT(KMV)} popusta na bilo koju uslugu. Stanje na svojoj kartici vidiš ovdje: ${cardUrl(c)}`;
+  const welcomeMsg = c => `Ćao ${first(c.name)}! 💛 Dobrodošli u LAX program vjernosti${loyStarted() ? '' : ' — kreće od ' + START_TXT}. Za 1 KM dobijaš 1 bod, a 100 bodova = ${kmT(KMV)} popusta. Tvoja kartica: ${cardUrl(c)}`;
   const sendLinks = (phone, msg) => { const n = intl(phone), t = encodeURIComponent(msg); return {v: 'viber://chat?number=%2B' + n + '&draft=' + t, w: 'https://wa.me/' + n + '?text=' + t, s: 'sms:+' + n + '?&body=' + t}; };
   // prozor "pošalji poruku" (bodovi / dobrodošlica)
   document.body.insertAdjacentHTML('beforeend', `<div class="md hide" id="snd"><div class="mdb" style="max-width:480px">
@@ -31,7 +34,9 @@
   $('#snd').addEventListener('click', e => { if (e.target.id === 'snd') closeSnd(); });
   ['#sndV', '#sndW', '#sndS'].forEach(id => $(id).addEventListener('click', () => {
     sndLocked = false; $('#sndOk').disabled = false; $('#sndX').classList.remove('hide'); $('#sndHint').textContent = '';
+    copyMsg($('#sndMsg').textContent);
   }));
+  ['#clmViber', '#clmWa'].forEach(id => $(id).addEventListener('click', () => { const c = clients.find(x => x.id === cc.id) || cc; copyMsg(welcomeMsg(c)); }));
   // required = prozor se ne može zatvoriti dok se ne klikne Viber, WhatsApp ili SMS
   function offerSend(title, c, msg, required) {
     if (!c || !c.phone) return;
@@ -87,6 +92,7 @@
     drawClientDL(); drawClients(); drawBday(); loadWeb();
     // "Preporučila" se prikazuje tek kad je u adminu uključen bonus za preporuku (sql/preporuka.sql + bodovi > 0)
     sb.from('lax_loyalty').select('*').maybeSingle().then(({data, error}) => {
+      if (!error && data && data.start_date) { START = String(data.start_date).slice(0, 10); const p = START.split('-'); START_TXT = p[2] + '.' + p[1] + '.' + p[0]; }
       if (!error && data && +data.km_per_100 > 0 && +data.km_per_100 !== KMV) { KMV = +data.km_per_100; drawClients(); drawDay(); }
       const on = !error && data && +data.referral_points > 0;
       document.querySelectorAll('.ref-only').forEach(el => el.classList.toggle('hide', !on));
