@@ -79,7 +79,28 @@
   var started = false, lastQ = '';
 
   // ---------- status otvoreno / zatvoreno ----------
+  // praznično radno vrijeme (isto kao u index.html)
+  var HOL = {closed: [['2026-12-31', '2027-01-03'], ['2027-01-07', '2027-01-10']], shift: ['2027-01-06'], until: '2027-01-10',
+    sr: 'Praznično radno vrijeme: ne radimo 31.12.–3.1. i 7.–10.1. · 6.1. radimo 1. smjenu', en: 'Holiday hours: closed 31 Dec – 3 Jan and 7–10 Jan · 6 Jan morning shift only'};
+  function ymd(off) { var d = new Date(); d.setDate(d.getDate() + (off || 0)); return {s: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2), w: d.getDay(), dm: d.getDate() + '.' + (d.getMonth() + 1) + '.'}; }
+  function holClosed(s) { return HOL.closed.some(function (r) { return s >= r[0] && s <= r[1]; }); }
+  function holNext() {
+    for (var i = 1; i <= 21; i++) { var D = ymd(i); if (holClosed(D.s)) continue;
+      if (HOL.shift.indexOf(D.s) >= 0) return EN ? 'on ' + D.dm + ' (morning shift)' : D.dm + ' (1. smjena)';
+      if (HOURS[D.w]) return (i === 1 ? (EN ? 'tomorrow' : 'sutra') : (EN ? 'on ' + D.dm : D.dm)) + (EN ? ' at ' : ' u ') + HOURS[D.w][0] + (EN ? ':00' : 'h'); }
+    return '';
+  }
   function status() {
+    var T = ymd(0);
+    if (T.s <= HOL.until) {
+      var n0 = new Date(), h0 = n0.getHours() + n0.getMinutes() / 60, X0 = HOURS[T.w];
+      if (holClosed(T.s)) return {open: false, txt: (EN ? 'Closed for the holidays · opening ' : 'Praznici · otvaramo ') + holNext()};
+      if (HOL.shift.indexOf(T.s) >= 0) return {open: false, txt: EN ? 'Today morning shift only' : 'Danas samo 1. smjena'};
+      if (!X0 || h0 >= X0[1]) return {open: false, txt: (EN ? 'Closed · opening ' : 'Zatvoreno · otvaramo ') + holNext()};
+    }
+    return status0();
+  }
+  function status0() {
     var n = new Date(), d = n.getDay(), h = n.getHours() + n.getMinutes() / 60, H = HOURS[d];
     if (H && h >= H[0] && h < H[1]) return {open: true, txt: (EN ? 'Open until ' : 'Otvoreno do ') + H[1] + ':00'};
     for (var k = 0; k < 7; k++) {
@@ -133,7 +154,7 @@
   function hours() {
     var d = new Date().getDay(), s = status();
     var rows = [1, 2, 3, 4, 5, 6, 0].map(function (k) { var H = HOURS[k]; return '<span' + (k === d ? ' class="t"' : '') + '>' + DAYS[k] + (k === d ? (EN ? ' (today)' : ' (danas)') : '') + '</span><span' + (k === d ? ' class="t"' : '') + '>' + (H ? H[0] + ':00 – ' + H[1] + ':00' : (EN ? 'closed' : 'zatvoreno')) + '</span>'; }).join('');
-    add('🕐 <b>Radno vrijeme</b><div class="lc-hr">' + rows + '</div><small>' + esc(s.txt) + '</small>');
+    add('🕐 <b>Radno vrijeme</b><div class="lc-hr">' + rows + '</div><small>' + esc(s.txt) + '</small>' + (ymd(0).s <= HOL.until ? '<br><small>🎄 ' + esc(EN ? HOL.en : HOL.sr) + '</small>' : ''));
     setTimeout(more, 300);
   }
   function place() {
