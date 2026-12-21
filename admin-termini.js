@@ -13,7 +13,7 @@
   const intl = p => { const t = String(p || '').replace(/[^\d+]/g, ''); return t.startsWith('+') ? t.slice(1) : t.startsWith('00') ? t.slice(2) : t.startsWith('0') ? '387' + t.slice(1) : t; };
   const cardUrl = c => location.origin + '/bodovi?k=' + c.token; // bez # jer ga Viber odsiječe
   // bodovi kao novac na kartici: 100 bodova = KMV KM (Admin → ♥ Vjernost → Pravila bodovanja)
-  let KMV = 5, START = '2027-01-01', START_TXT = '01.01.2027';
+  let KMV = 5, BDP = 200, START = '2027-01-01', START_TXT = '01.01.2027';
   const loyStarted = () => new Date().toISOString().slice(0, 10) >= START;
   // Viber/WhatsApp ponekad odsijeku dugu poruku — zato se cijela poruka kopira pri kliku
   const copyMsg = t => { try { navigator.clipboard.writeText(t); toast('Poruka je kopirana — ako se ne vidi cijela, obriši i zalijepi (Ctrl+V)'); } catch (e) {} };
@@ -92,6 +92,7 @@
     drawClientDL(); drawClients(); drawBday(); loadWeb();
     // "Preporučila" se prikazuje tek kad je u adminu uključen bonus za preporuku (sql/preporuka.sql + bodovi > 0)
     sb.from('lax_loyalty').select('*').maybeSingle().then(({data, error}) => {
+      if (!error && data && data.birthday_points != null) BDP = +data.birthday_points || 0;
       if (!error && data && data.start_date) { START = String(data.start_date).slice(0, 10); const p = START.split('-'); START_TXT = p[2] + '.' + p[1] + '.' + p[0]; }
       if (!error && data && +data.km_per_100 > 0 && +data.km_per_100 !== KMV) { KMV = +data.km_per_100; drawClients(); drawDay(); }
       const on = !error && data && +data.referral_points > 0;
@@ -163,7 +164,7 @@
   }
   $('#clBday').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const c = clients.find(x => x.id === (b.dataset.bday || b.dataset.bopen)); if (!c) return;
-    if (b.dataset.bday) offerSend('Rođendanska čestitka', c, `Sretan rođendan, ${first(c.name)}! 🎂💛 Želimo ti puno ljepote i osmijeha. Tvoj LAX Studio`);
+    if (b.dataset.bday) offerSend('Rođendanska čestitka', c, `Sretan rođendan, ${first(c.name)}! 🎂💛 Želimo ti puno ljepote i osmijeha.` + (BDP > 0 && loyStarted() ? ` Na poklon te čeka ${BDP} bodova (${kmT(BDP * KMV / 100)}) na LAX kartici — dobiješ ih uz bilo koji termin ovog mjeseca. Zakaži: 066 864 406` : '') + ` Tvoj LAX Studio`);
     else openCl(c);
   });
 
