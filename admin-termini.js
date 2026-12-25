@@ -224,7 +224,7 @@
             <div class="t">${hm(a.s)} – ${hm(a.e)}${a.price != null && a.price !== '' ? ` · <b class="apr">${km(a.price)}</b>` : ''}</div>
             <div class="k"><b>${esc(c ? c.name : a.client_name || '')}</b>${sem(c)}${c ? ` <span class="pts">♥ ${kmc(c.points)}</span>` : ''}</div>
             <div class="u">${esc(a.service_name)}</div>
-            <div class="tags" ${h < 80 ? 'style="top:6px;bottom:auto"' : ''}>${a.needs_cabin ? '<span class="cab">KABINA</span>' : ''}${Array.isArray(a.extras) && a.extras.length ? '<span class="xt">+ DODATAK</span>' : ''}<span class="sts">${STN[a.status]}</span></div></div>`;
+            <div class="tags" ${h < 80 ? 'style="top:6px;bottom:auto"' : ''}>${a.needs_cabin ? '<span class="cab">KABINA</span>' : ''}${offHours(a.s, a.e) ? '<span class="oh">⏰ VAN RADNOG</span>' : ''}${Array.isArray(a.extras) && a.extras.length ? '<span class="xt">+ DODATAK</span>' : ''}<span class="sts">${STN[a.status]}</span></div></div>`;
         }).join('') + '</div>';
     });
     html += `<div class="apcab" style="height:${rows * RH}px">` + Array.from({length: rows}, (_, i) => {
@@ -241,6 +241,8 @@
     const pts = [s, ...L.map(a => a.s).filter(t => t > s && t < e)];
     return Math.max(0, ...pts.map(t => L.filter(a => a.s <= t && a.e > t).length));
   }
+  // termin van radnog vremena (dozvoljen samo kao „dodatni termin“, pon–sub, isti dan)
+  function offHours(s, e) { const hh = HOURS[s.getDay()]; return !hh || s.getHours() < hh[0] || e.getHours() * 60 + e.getMinutes() > hh[1] * 60 || dkey(e) !== dkey(s); }
   function staffBusy(staffId, s, e, excl) { return appts.some(a => a.staff_id === staffId && live(a) && a.id !== excl && a.s < e && a.e > s); }
   function nextFree(staffId, s, mins, cab, excl) {
     const d = new Date(s), hh = HOURS[d.getDay()]; if (!hh) return null;
@@ -283,6 +285,7 @@
     $('#apmSvc').innerHTML = svcOptions(cur.service_id);
     $('#apmStaff').innerHTML = staff.filter(s => s.active || s.id === cur.staff_id).map(s => `<option value="${s.id}" ${s.id === cur.staff_id ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
     $('#apmDate').value = dkey(cur.s); $('#apmTime').value = hm(cur.s);
+    $('#apmExtra').checked = !!a && offHours(cur.s, cur.e);
     $('#apmMin').value = Math.round((cur.e - cur.s) / 60000);
     $('#apmNote').value = cur.note || '';
     const ex0 = Array.isArray(cur.extras) ? cur.extras : [];
@@ -513,9 +516,11 @@
       }
       const start = startOverride || formStart(), mins = +$('#apmMin').value, svc = $('#apmSvc').value || null;
       const hh = HOURS[start.getDay()], endT = new Date(start.getTime() + mins * 60000);
+      const extra = $('#apmExtra').checked;
       if (!hh) throw new Error('Nedjeljom salon ne radi');
-      if (start.getHours() < hh[0] || endT.getHours() * 60 + endT.getMinutes() > hh[1] * 60 || dkey(endT) !== dkey(start))
-        throw new Error(`Termin mora biti u radnom vremenu (${pad(hh[0])}:00 – ${pad(hh[1])}:00)`);
+      if (dkey(endT) !== dkey(start)) throw new Error('Termin mora završiti istog dana');
+      if (!extra && offHours(start, endT))
+        throw new Error(`Termin je van radnog vremena (${pad(hh[0])}:00 – ${pad(hh[1])}:00). Ako je dogovoren dodatni termin, označi „Van radnog vremena — dodatni termin“.`);
       if (!svc && !cur.service_name) throw new Error('Izaberi uslugu');
       if (c && !startOverride) {
         const ov = appts.find(x => x.client_id === c.id && x.id !== cur.id && live(x) && x.s < endT && x.e > start);
@@ -523,7 +528,7 @@
       }
       const pr = fullPrice();
       const {data, error} = await sb.rpc('lax_save_appointment', {p_id: cur.id, p_client: c ? c.id : null, p_staff: $('#apmStaff').value, p_service: svc,
-        p_service_name: svc ? null : cur.service_name, p_starts: start.toISOString(), p_minutes: mins, p_price: pr, p_note: $('#apmNote').value});
+        p_service_name: svc ? null : cur.service_name, p_starts: start.toISOString(), p_minutes: mins, p_price: pr, p_note: $('#apmNote').value, ...(extra ? {p_extra: true} : {})});
       if (error) {
         const s = services.find(x => x.id === svc), cab = s ? s.needs_cabin : cur.needs_cabin;
         const nf = nextFree($('#apmStaff').value, start, mins, cab, cur.id);
@@ -545,11 +550,12 @@
           const fail = msg => { $('#apmWarn').innerHTML = `<b>Glavna usluga je sačuvana.</b> Dodatna usluga „${esc(ms ? ms.name : '?')}” nije: ${esc(msg)} — ispravi pa klikni Sačuvaj.`; $('#apmWarn').classList.remove('hide'); drawRows(); loadWeek(); };
           if (!ms) return fail('izaberi uslugu');
           const hh2 = HOURS[m.start.getDay()];
-          if (!hh2 || m.start.getHours() < hh2[0] || mE.getHours() * 60 + mE.getMinutes() > hh2[1] * 60 || dkey(mE) !== dkey(m.start)) return fail(`mora biti u radnom vremenu (${pad(hh2 ? hh2[0] : 0)}:00 – ${pad(hh2 ? hh2[1] : 0)}:00)`);
+          if (!hh2 || dkey(mE) !== dkey(m.start)) return fail('mora biti istog dana, pon–sub');
+          if (!extra && offHours(m.start, mE)) return fail(`van radnog vremena (${pad(hh2[0])}:00 – ${pad(hh2[1])}:00) — označi „Van radnog vremena — dodatni termin“`);
           if (c) { const ov = busyNow.find(x => x.client_id === c.id && x.s < mE && x.e > m.start && x.id !== data);
             if (ov && !confirm(`${c.name} već ima termin ${hm(ov.s)}–${hm(ov.e)} (${ov.service_name}, ${staffNm(ov.staff_id)}) koji se preklapa s uslugom „${ms.name}”.\n\nSvejedno sačuvati?`)) return fail('preklapa se s drugim terminom'); }
           const rr = await sb.rpc('lax_save_appointment', {p_id: null, p_client: c ? c.id : null, p_staff: m.staff, p_service: m.svc, p_service_name: null,
-            p_starts: m.start.toISOString(), p_minutes: m.min, p_price: m.price === '' || m.price == null ? null : +m.price, p_note: $('#apmNote').value});
+            p_starts: m.start.toISOString(), p_minutes: m.min, p_price: m.price === '' || m.price == null ? null : +m.price, p_note: $('#apmNote').value, ...(extra ? {p_extra: true} : {})});
           if (rr.error) return fail(rr.error.message.replace(/^KABINE: /, ''));
           mRows.shift();
         }
